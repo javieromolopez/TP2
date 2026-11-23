@@ -10,10 +10,13 @@ Rules this file follows (CLAUDE.md, spec.md):
   - The server cannot ask the student anything, so `save_result` only records a pending request.
     A person finishes it with `python confirm.py`.
 """
+import json
 import logging
 import os
 import re
 import sys
+import uuid
+from datetime import datetime, timezone
 from pathlib import Path
 from typing import Annotated, Any, Literal
 
@@ -193,6 +196,39 @@ def pending_path() -> Path:
 
 def log_path() -> Path:
     return Path(os.environ.get("STUDY_LOG") or HERE / "progress.jsonl")
+
+
+@mcp.tool()
+def save_result(
+        topic: Annotated[str, Field(min_length=1, max_length=100, description="The week or topic quizzed, "
+                                                                              "for example Week 8")],
+        score: Annotated[int, Field(ge=0, le=8, description="Questions the student got right")],
+        total: Annotated[int, Field(ge=1, le=8, description="Questions asked")],
+        missed: Annotated[list[str], Field(max_length=8, description="The question_ids the student missed")],
+) -> dict[str, Any]:
+    """Ask to save a finished quiz to the student's progress log. Call this only after the student
+    has said they want the session saved. Nothing is saved by this call: it records a pending
+    request, and the student confirms it by running `python confirm.py`. Tell the student that."""
+    if score > total:
+        raise ToolError(f"score {score} is more than total {total}; send the number right and the number asked")
+    unknown = [q for q in missed if q not in QUESTIONS]
+    if unknown:
+        return {"pending": False, "saved": False, "unknown_ids": unknown,
+                "note": "these question_ids were never accepted by check_question; send only accepted ids"}
+
+    root = course_root()
+    request = {"id": uuid.uuid4().hex[:8], "when": datetime.now(timezone.utc).isoformat(timespec="seconds"),
+               "topic": topic, "score": score, "total": total, "missed": missed,
+               "commit": current_commit(root) if root else "unknown"}
+    try:
+        with open(pending_path(), "a", encoding="utf-8") as f:
+            f.write(json.dumps(request) + "\n")
+    except OSError as e:
+        raise ToolError(f"could not record the request ({e.__class__.__name__}); "
+                        "the student should check STUDY_PENDING, and nothing was saved") from e
+    log.info("save_result pending %s", request["id"])
+    return {"saved": False, "pending": True, "pending_id": request["id"],
+            "note": "recorded, not saved: the student runs `python confirm.py` to save it to the progress log"}
 
 
 if __name__ == "__main__":
