@@ -7,13 +7,13 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 
 ## Components
 
-### Course server (`server/`)
-- **What it does:** An MCP server over stdio. It exposes eight tools (behaviors 1–14) over the Markdown pages of a pinned local clone of `kousen/ai-integration-course`. It finds and reads pages, checks generated questions against the pages they cite, keeps the accepted questions for the session, grades answers, reads the progress log, and appends to the progress log.
+### Course server (`server.py`)
+- **What it does:** An MCP server over stdio. It exposes eight tools (behaviors 1–14) over the Markdown pages of a pinned local clone of `kousen/ai-integration-course`. It finds and reads pages, checks generated questions against the pages they cite, keeps the accepted questions for the session, grades answers, reads the progress log, and records a pending request to save a session (a person confirms it with `confirm.py`).
 - **Language:** Python 3.12. **Why:** the course rule for TP2, and the official `mcp` Python SDK is the reference implementation. Both of us shipped Python in TP1 and the Week 8 loop. Alternative considered: TypeScript with the official `@modelcontextprotocol/sdk`, which has the most MCP examples. Rejected: neither of us has shipped TypeScript, the course rule names Python, and our loop is Python, so one language covers both hosts' code and the tests.
 - **Model:** **None.** The server is plain code. Every decision it makes (scope, question check, grading) must not depend on a model, which is the point of "the program decides". Alternative considered: a model inside `check_question` to judge whether the answer is correct. Rejected: it would let a model grade a model, and it adds a key, a cost, and nondeterminism to the server (see What the check cannot prove).
 - **Interfaces:**
-  - Started as `python -m server`.
-  - **Environment:** `COURSE_REPO` (path to the clone, required); `COURSE_COMMIT` (the pin, default `628c630`); `STUDY_LOG` (default `./progress.jsonl`, git-ignored).
+  - Started as `python server.py` (one file at the repository root, as the Week 9 lab requires; changed from a `server/` package on November 23).
+  - **Environment:** `COURSE_REPO` (path to the clone; if unset, the sibling folder `../ai-integration-course`); `COURSE_COMMIT` (the pin, default `628c630`); `STUDY_PENDING` (default `./pending.jsonl`) and `STUDY_LOG` (default `./progress.jsonl`), both git-ignored.
   - **Tools:**
     - `course_info()`
     - `list_pages(week?)`
@@ -42,21 +42,21 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 - **Language:** JSON configuration, plus one Python `PreToolUse` hook (behavior 17). **Why:** that is how Claude Code registers MCP servers and gates tools. The hook is the Week 5 pattern.
 - **Model:** whatever model the session runs (through `orclaude`), recorded in the transcript. **Why:** the host is not ours to configure beyond the tools. The comparison of models is done in our loop.
 - **Interfaces:**
-  - `.mcp.json` declares `course` → `python -m server`.
+  - `.mcp.json` declares `course` → `python server.py`.
   - `.claude/settings.json` holds the hook.
 - **Dependencies:** none beyond the server's.
 
 ### Tests and eval (`tests/`)
 - **What it does:**
-  - **No-key tests** call the server's tool functions directly, and the loop with a scripted fake model. They need no network and no model (behavior 19).
+  - **No-key tests** call the server's tools through the protocol with an in-memory `Client(mcp)` (no subprocess), and the loop with a scripted fake model. They need no network and no model (behavior 19).
   - **The billed eval** runs the task on both models and is skipped without a key (behavior 20).
 - **Language:** Python with `pytest`. **Model:** the two above, in the eval only.
 - **Dependencies:** `pytest`, `ruff` (development only).
 
 ### Dependencies
-- `mcp`: the official MCP Python SDK. **Why:** it is required by the course, and it gives us the stdio transport, tool schemas from type hints, and a client for our loop.
+- `mcp` (version 2, checked with 2.3.0): the official MCP Python SDK. **Why:** it is required by the course, and it gives us the stdio transport, tool schemas built from type hints (so argument types and limits are checked before our code runs), `ToolError` for error results, and the `Client` that both our tests (in memory) and our loop (over stdio) use. Alternative considered: writing JSON-RPC by hand. Rejected: more code to get wrong, and no host would trust it more.
 - `openrouter`: the OpenRouter Python SDK. **Why:** it is required by the course for our loop, and it is the same call shape as Week 8.
-- `pytest`: the tests and the eval. `ruff`: the linter; its findings are recorded in `CHECKS.md`.
+- `pytest` (checked with 9.2.0): the no-key tests and the billed eval. **Why:** the course's test runner since Week 8; with the `anyio` plugin that comes with `mcp` it runs async tests against `Client(mcp)`, so every misuse case goes through the protocol in under a second with no key. `ruff`: the linter; its findings are recorded in `CHECKS.md`.
 - **Nothing for search.** Keyword scoring over about 40 pages is a few lines of plain Python. Embeddings would add a key, a cost and an index to the server, so they are added only if the eval shows keyword search missing the right page.
 
 ## Behavior
@@ -77,7 +77,7 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
    - `source` passes the scope rule (2);
    - `quote` has 15 to 300 characters and **appears verbatim in `source`**, after both are normalized the same way: whitespace runs collapsed to one space, Markdown `*`, `_` and backticks removed, and case kept.
 
-   Every failure is named in one error result, for example `{"accepted": false, "error": "quote not found in weeks/08/lab.md; copy a sentence from the page exactly"}`.
+   Lengths, the four keys and the answer letter are enforced by the schema (an error result). The check's own verdict is a normal result: every problem is named in one, for example `{"accepted": false, "problems": ["quote not found in weeks/08/lab.md; copy a sentence from the page exactly"]}`. A source outside scope, or `COURSE_REPO` missing, is an error result (behavior 12).
 7. **An accepted question is stored for the session** with an id (`q1`, `q2`, …) and returned as `{"accepted": true, "question_id": "q3"}`. The model gets back the id, not a copy of the answer.
 8. **Five questions per quiz, at most eight attempts.** After eight `check_question` calls in a session, further calls return `{"error": "question limit reached; quiz with the accepted questions"}`. Rejections count toward the eight.
 
@@ -88,8 +88,11 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 **Progress: one gated side effect**
 
 10. **`read_progress(limit: int = 5)`** returns the last `limit` sessions from `STUDY_LOG` (`limit` from 1 to 20), or an empty list if the file does not exist.
-11. **`save_result(topic, score, total, missed)`** appends one JSON line to `STUDY_LOG`: `{"when", "topic", "score", "total", "missed": [question ids], "commit"}`. `score` and `total` are integers with 0 ≤ score ≤ total ≤ 8. It is the server's only write.
-12. **Every tool validates in code and never raises.** Bad types, missing or extra arguments, and out-of-range numbers return `{"error": "<every problem>; <what to send instead>"}`, as in Week 8.
+11. **`save_result(topic, score, total, missed)` records a request; it does not save.** The server cannot ask the student, so it appends one JSON line to `STUDY_PENDING`: `{"id", "when", "topic", "score", "total", "missed": [question ids], "commit"}` and returns `{"saved": false, "pending": true, "pending_id", "note"}`. `score` and `total` are integers with 0 ≤ score ≤ total ≤ 8; `topic` has 1 to 100 characters. A `missed` id the server never accepted is a normal result (`{"pending": false, "unknown_ids": [...]}`) and nothing is written. `STUDY_LOG` changes only when a person runs `python confirm.py` and answers `y` to that request. Writing `STUDY_PENDING` is the server's only write.
+12. **Every tool validates in code; problems come back as results the model can read.**
+    - Bad types, missing arguments, and out-of-range lengths or numbers are rejected by the schema (built from the type hints) before our function runs: an error result (`is_error`).
+    - A failed call (a path outside scope, `COURSE_REPO` missing, the pending file not writable, `score > total`) raises `ToolError` with a sentence saying what to send instead: an error result.
+    - Something that is simply not there (a page in scope that does not exist, a quote not in the page) is a **normal result** that says so, for example `{"found": false}` or `{"accepted": false, "problem": ...}`.
 
 **Both hosts**
 
@@ -104,9 +107,10 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
     - several calls in one reply each get their own `tool_call_id` result;
     - the trace records every call, its arguments, its result and its seconds.
 16. **`ask_student(question_id)` is a host-side tool.** The loop prints the question from the server's stored copy, never from the model's text, reads the student's letter, and calls `grade_answer` itself. The model learns the result from the tool result. It never sees the student's letter before grading, and it cannot report a different letter. An id the server did not accept is an error result.
-17. **`save_result` is held.**
-    - **In our loop:** the request is recorded as pending, and the loop asks `Save this session to your progress log? (y/n)`. It calls `save_result` only on `y`; the result tells the model either way.
-    - **In Claude Code:** `save_result` is not on any allow list, so Claude Code's permission prompt asks first. A `PreToolUse` hook in `.claude/settings.json` also returns `ask` for `mcp__course__save_result`, so the gate holds even if someone allow-lists every tool.
+17. **`save_result` is held, first by the server and then by each host.**
+    - **In the server (the gate that holds in every host):** the call only records a pending request (behavior 11). Nothing reaches the progress log until a person runs `confirm.py` and answers `y`.
+    - **In our loop:** the loop asks `Save this session to your progress log? (y/n)` before calling `save_result`, and on `y` confirms the pending request itself, since the student just answered; on `n` nothing is called.
+    - **In Claude Code:** `save_result` is not on any allow list, so Claude Code's permission prompt asks first. A `PreToolUse` hook in `.claude/settings.json` also returns `ask` for `mcp__course__save_result`, so the host's gate holds even if someone allow-lists every tool. The student then runs `python confirm.py`.
 18. **Caps:** at most **20 steps** (chat calls) and **$0.05** per session, summed from `usage.cost`. When either trips, the loop stops without another chat call and prints the program's sentence: *"I stopped this quiz at the step/cost limit. Your score so far: s of n."* Nothing is saved. The trace records which cap tripped.
 
 **Tests and eval**

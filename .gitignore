@@ -22,3 +22,7 @@ venv/
 .gradle/
 bin/
 obj/
+
+# study data: the gated pending requests and the confirmed log (personal, never committed)
+pending.jsonl
+progress.jsonl

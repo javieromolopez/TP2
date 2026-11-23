@@ -26,6 +26,14 @@ For an introductory lab, follow its explicitly assigned stages; the full chain b
 - Write or update `intent/` and `spec.md` before code. Get `plan.md` approved before implementing.
 - One feature per branch and pull request. Never push to `main` directly.
 - Never commit `.env` or `.claude/settings.local.json`.
+- Week 9: the MCP server is server.py, built with the mcp SDK version 2
+  (MCPServer from mcp.server; not FastMCP). Stages assigned: plan, tests.
+- Tests for a tool are written before the tool's code, and go through the
+  protocol with an in-memory Client, with no model and no network.
+- Nothing is printed to stdout: the host reads it as protocol. Use logging.
+- Credentials are read from the server's environment and never returned in a
+  result. A tool with a side effect records a pending request; it never
+  completes the effect on a model's request.
 
 ## Common mistakes
 Things the agent got wrong before and must not repeat. Add to this list as they happen.
