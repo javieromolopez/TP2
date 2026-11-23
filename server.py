@@ -12,13 +12,14 @@ Rules this file follows (CLAUDE.md, spec.md):
 """
 import logging
 import os
+import re
 import sys
 from pathlib import Path
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
-from pydantic import Field
+from pydantic import BaseModel, ConfigDict, Field
 
 HERE = Path(__file__).resolve().parent
 PINNED = "628c630"
@@ -125,6 +126,65 @@ def read_page(path: Annotated[str, Field(max_length=200, description=(
     if len(text) > MAX_PAGE:
         page["truncated"] = True
     return page
+
+
+MAX_ATTEMPTS = 8
+Letter = Literal["A", "B", "C", "D"]
+OptionText = Annotated[str, Field(min_length=1, max_length=200)]
+
+
+class Options(BaseModel):
+    """Exactly four options, keyed A to D."""
+    model_config = ConfigDict(extra="forbid")
+    A: OptionText
+    B: OptionText
+    C: OptionText
+    D: OptionText
+
+
+def normalize(text: str) -> str:
+    """The same normalization for page and quote: no Markdown emphasis, single spaces, case kept."""
+    return re.sub(r"\s+", " ", re.sub(r"[*_`]", "", text)).strip()
+
+
+@mcp.tool()
+def check_question(
+        stem: Annotated[str, Field(min_length=10, max_length=400, description="The question itself")],
+        options: Annotated[Options, Field(description="The four options, keyed A, B, C and D, all different")],
+        answer: Annotated[Letter, Field(description="The letter of the correct option")],
+        source: Annotated[str, Field(max_length=200, description="The course page the question is about, "
+                                                                 "for example weeks/08/lab.md")],
+        quote: Annotated[str, Field(min_length=15, max_length=300, description=(
+            "A sentence copied word for word from the source page that supports the correct answer"))],
+) -> dict[str, Any]:
+    """Check a multiple-choice question against the course page it cites. Call this for every
+    question before showing it to the student: only accepted questions may be asked, by their
+    question_id. If it is not accepted, fix every problem listed and call it again, or drop the
+    question. At most 8 checks per session, rejections included."""
+    global ATTEMPTS
+    root = require_root()
+    page = resolve_page(root, source)
+    if ATTEMPTS >= MAX_ATTEMPTS:
+        raise ToolError("question limit reached; quiz with the accepted questions")
+    ATTEMPTS += 1
+
+    problems = []
+    texts = [options.A, options.B, options.C, options.D]
+    if len({t.strip().lower() for t in texts}) < 4:
+        problems.append("the four options must all be different")
+    if not page.is_file():
+        problems.append(f"there is no page {source}; use read_page on a page that exists")
+    elif normalize(quote) not in normalize(page.read_text(encoding="utf-8", errors="replace")):
+        problems.append(f"quote not found in {source}; copy a sentence from the page exactly")
+    if problems:
+        log.info("check_question rejected (%d problems)", len(problems))
+        return {"accepted": False, "problems": problems, "attempts_left": MAX_ATTEMPTS - ATTEMPTS}
+
+    question_id = f"q{len(QUESTIONS) + 1}"
+    QUESTIONS[question_id] = {"stem": stem, "options": options.model_dump(), "answer": answer,
+                              "source": source, "quote": quote}
+    log.info("check_question accepted %s", question_id)
+    return {"accepted": True, "question_id": question_id, "attempts_left": MAX_ATTEMPTS - ATTEMPTS}
 
 
 def pending_path() -> Path:
