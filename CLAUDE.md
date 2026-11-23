@@ -4,14 +4,15 @@
      Graded: does it reflect how the team actually works? -->
 
 ## What this repository is
-One paragraph. Link to the current `spec.md`.
+A study assistant for CPSC 415: an MCP server (`server.py`) over a local clone of the course repository, and (from Week 10) our own agent loop as its second host. See [`spec.md`](spec.md).
 
 ## Commands
 ```
-# build
-# test
-# run
-# lint
+python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt   # setup (macOS: source .venv/bin/activate)
+python -m pytest -v          # no-key tests, through the protocol
+python client.py             # a host with no model: list and call each tool
+python server.py             # the server over stdio (hosts start it; .mcp.json registers it)
+python confirm.py            # a person confirms or discards pending saves
 ```
 
 ## Conventions
