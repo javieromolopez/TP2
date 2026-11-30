@@ -87,6 +87,8 @@ Our task needs a server because it has **two hosts**: Claude Code, and our own l
 
 `python -m pytest -v`: **63 passed** (24 in `tests/test_agent.py`, 39 from Week 9), no key, no network. The agent tests were committed failing (`Agent: tests, failing`, `ModuleNotFoundError: No module named 'agent'`) before `agent.py` (`Agent: the loop`).
 
+**After the review of PR #3** (REVIEW.md, separate reviewing agent): **77 passed** (38 in `tests/test_agent.py`). The 14 new tests were committed failing first (`Agent: tests for the review findings, failing`), then spec.md was amended openly (behaviors 15–18, Failure handling, all dated) and `agent.py` fixed: unknown tool checked before the gate, an `error` ending for provider failures, empty replies and refusals handled, seconds and full arguments in the trace, and a program line under every answer naming the ids the server accepted. The runs below were recorded **before** those fixes, so their stop sentences and trace format are the old ones; one MiMo run after the fixes ended `Checked against the pages by the server: 2 questions (q1, q2).`, `stopped_by=answer steps=3 cost=$0.000735`.
+
 ### Runs (November 30, 2026)
 
 Task, run through `python agent.py "<task>" --model M` with no `--approve` and stdin closed (nobody to ask):

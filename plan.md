@@ -107,7 +107,8 @@ Every way a run can end, who decides it, and the no-key test that covers it:
 | 20 steps used | `steps` | the program | `test_the_step_cap_ends_a_model_that_never_stops_asking`, `test_a_step_cap_of_zero_makes_no_call` |
 | $0.05 spent | `cost` | the program | `test_the_cost_cap_is_checked_before_each_billed_call`, `test_a_reply_that_reports_no_cost_is_not_free` |
 | The same failed, denied or rejected call again | `repeat` | the program | `test_the_same_rejected_question_twice_ends_the_run`, `test_the_same_out_of_scope_page_twice_ends_the_run`, `test_the_same_denied_save_twice_ends_the_run` |
-| Before any call: no key, server cannot start | (an exception, no run) | the program | not a run; recorded in CHECKS.md if it happens |
+| The provider raises, or the reply has no `choices` (row added November 30, after the review of PR #3) | `error` | the program | `test_a_provider_error_ends_the_run_with_the_trace_and_cost_kept`, `test_a_reply_with_no_choices_is_an_error_not_a_crash` |
+| Before any call: no key, server cannot start | (an exception, no run) | the program | `test_a_missing_key_stops_with_one_line_naming_it`; a server that cannot start is recorded in CHECKS.md if it happens |
 
 And each decision:
 - **Approval gate:** `test_a_save_is_denied_when_nobody_approves` (nothing in `pending.jsonl`), `test_a_person_who_says_no_is_the_same_as_nobody`, `test_an_approved_save_reaches_the_server_whose_own_gate_still_holds` (`saved: false`, `progress.jsonl` untouched), `test_read_only_tools_are_never_sent_for_approval`, `test_a_tool_nobody_listed_as_read_only_is_gated`, `test_nobody_at_the_keyboard_is_a_no`.
