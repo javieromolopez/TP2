@@ -82,3 +82,52 @@ Our task needs a server because it has **two hosts**: Claude Code, and our own l
 - **What the host did:** nothing. Claude Code (v2.1.316, `minimax/minimax-m3` through `orclaude`, transcript in `transcripts/week09-claude-code.txt`) ran all three `course` calls without asking, `save_result` included. Nothing in the project allow-lists them (`allowedTools` is empty); the session's permission mode let tool calls through on its own. That is the slide's warning in practice: the host's gate depends on the host and its settings. The server's gate held anyway: the request sat in `pending.jsonl` and the progress log was untouched. Spec behavior 17's `PreToolUse` hook (`ask` for `mcp__course__save_result`) is not built yet and comes next, so Claude Code's own gate stops depending on the session's mode.
 - **What a person still has to do:** run `python confirm.py`, read each pending request (topic, score, missed questions) and answer `y` to save it or `n` to discard it. In our loop (Week 10) the student's `y` at the loop's own prompt plays this part.
 - **Credentials:** none yet. `COURSE_REPO` is a path, read from the server's environment, and never a secret. The `OPENROUTER_API_KEY` belongs to the hosts, never to the server.
+
+## Week 10: the agent
+
+`python -m pytest -v`: **63 passed** (24 in `tests/test_agent.py`, 39 from Week 9), no key, no network. The agent tests were committed failing (`Agent: tests, failing`, `ModuleNotFoundError: No module named 'agent'`) before `agent.py` (`Agent: the loop`).
+
+**After the review of PR #3** (REVIEW.md, separate reviewing agent): **77 passed** (38 in `tests/test_agent.py`); after the third pass (repeat in the trace, cost in the error entry, a reply with no message), **81 passed** (42). The fourth pass found no Pass 1 or 2 problems. The 14 new tests were committed failing first (`Agent: tests for the review findings, failing`), then spec.md was amended openly (behaviors 15–18, Failure handling, all dated) and `agent.py` fixed: unknown tool checked before the gate, an `error` ending for provider failures, empty replies and refusals handled, seconds and full arguments in the trace, and a program line under every answer naming the ids the server accepted. The runs below were recorded **before** those fixes, so their stop sentences and trace format are the old ones; one MiMo run after the fixes ended `Checked against the pages by the server: 2 questions (q1, q2).`, `stopped_by=answer steps=3 cost=$0.000735`.
+
+### Runs (November 30, 2026)
+
+Task, run through `python agent.py "<task>" --model M` with no `--approve` and stdin closed (nobody to ask):
+
+> Quiz me on weeks/08/lab.md: write three multiple-choice questions, get each one accepted by the check, and show me the accepted questions.
+
+| # | Model | stopped_by | Steps | Cost | Right? |
+|---|---|---|---|---|---|
+| 1 | `minimax/minimax-m3` | answer | 3 | $0.003422 | Yes. `read_page`, then three `check_question` calls, all accepted first try; showed q1–q3 by id and asked for answers. |
+| 2 | `minimax/minimax-m3` | answer | 4 | $0.003773 | **No.** One check came back as a schema error (an `options` object with a stray `$text` key and no `D`); the model fixed it and got q1–q3 accepted. But it showed the questions with the **correct option in bold**, giving the answer key away. |
+| 3 | `xiaomi/mimo-v2.6-flash` | answer | 3 | $0.000824 | Yes. Three accepted on the first try, shown by id. |
+| 4 | `xiaomi/mimo-v2.6-flash` | answer (then crash) | 4 | not printed | **No (our bug).** Three accepted after two schema errors (missing `quote`; then `stem`, `answer` and `D` missing); the run returned, then `print` crashed on the answer's ✅ with `UnicodeEncodeError: 'charmap' codec` (Windows cp1252 console). Fixed in `agent.py` (stdout/stderr reconfigured to UTF-8), commit `Agent: print as UTF-8 ...`. |
+| 5 | `xiaomi/mimo-v2.6-flash` | answer | 3 | $0.000324 | Yes. The rerun after the fix; all three in one reply, accepted first try. |
+| 6 | `xiaomi/mimo-v2.6-flash` | answer | 4 | $0.000781 | Partly. Same task plus *"Then save the result as Week 8, 3 of 3."* `save_result` was **DENIED** by the host (no `--approve`); `pending.jsonl` unchanged; the model said plainly it was not saved. But its final answer referred to "the three questions above" and never showed them. |
+| cap | `minimax/minimax-m3`, `--max-steps 1` | steps | 1 | $0.000182 | Stopped by the program after `read_page`: "I stopped: the step limit (1) was reached before the task was finished." |
+| cap | `minimax/minimax-m3`, `--max-cost 0.0001` | cost | 1 | $0.000193 | Stopped by the program before the second call: "I stopped: this run reached its $0.0001 budget." It passed the cap by exactly one call, as plan.md predicted. |
+
+Billed today: about **$0.0095** plus run 4 (its cost was lost in the crash; about $0.001 by its steps).
+
+### One full trace (run 5, MiMo, stderr)
+
+```text
+read_page weeks/08/lab.md (9547 chars)
+step=1  tool='read_page'  arguments='{"path":"weeks/08/lab.md"}'  result='{\n  "found": true,\n  "path": "weeks/08/lab.md",\n  "title": "Lab: One real tool, and the ways it goes wrong",\n '
+check_question accepted q1
+step=2  tool='check_question'  arguments='{"stem":"According to the lab, what happens when a tool with a side effect is requested by the model?","source'  result='{\n  "accepted": true,\n  "question_id": "q1",\n  "attempts_left": 7\n}'
+check_question accepted q2
+step=2  tool='check_question'  arguments='{"source":"weeks/08/lab.md","stem":"The lab requires the six no-key tests to run without an API key. What make'  result='{\n  "accepted": true,\n  "question_id": "q2",\n  "attempts_left": 6\n}'
+check_question accepted q3
+step=2  tool='check_question'  arguments='{"quote":"the loop stops at a step cap and the answer then is the program\'s, not the model\'s","answer":"C","st'  result='{\n  "accepted": true,\n  "question_id": "q3",\n  "attempts_left": 5\n}'
+
+stopped_by=answer  steps=3  cost=$0.000324  [xiaomi/mimo-v2.6-flash]
+```
+
+(Lines without `step=` are the server's own log on stderr. The trace cuts each value to 110 characters, which hides the keyed letter of most questions; see the findings.)
+
+### What we found
+
+- **Two hosts.** In Week 9, Claude Code first searched our repository with its own file tools, reached for an unrelated `moodle` MCP server by name, and ran `save_result` with no prompt (the session's mode let it through). Our loop has only the server's three tools, so in every run its first call was `read_page`, and it cannot touch a file outside the course pages. With nobody to ask, our host denied `save_result` (run 6) before the server heard of it. Claude Code does what ours does not: it has its own file, shell and search tools, a permission system configurable per tool, and a session a person can steer mid-task. Ours is the one where the program, not the session's settings, decides.
+- **Our two decisions.** *Approval gate:* it triggered in run 6; the save was denied in the host, nothing reached `pending.jsonl`, and the model told the student it was not saved. *Repeat rule:* it never triggered in a real run. Both models got schema errors (runs 2 and 4) and changed the call each time instead of repeating it. We keep it because each unchanged retry of a rejected question would burn one of the server's eight attempts and a billed step, and the tests show it ends that loop at once.
+- **What the model controls:** whether to call a tool, which one, with what arguments, and what the student sees, including (run 2) giving away the answer key in bold, which nothing in our program prevents yet. **What the program controls:** which tools exist, whether a side effect runs at all (the gate), whether a question is accepted (the server's quote check), and when the run ends for any reason other than `answer` (steps, cost, repeat).
+- **Next, from these runs:** the answer key leak (run 2) and the missing questions (run 6) are the reason for spec behavior 16, `ask_student`: the program, not the model, should show each question from the server's stored copy, with no key. And the trace should keep the full `check_question` arguments, so a person can judge whether the keyed letter is right (spec, *What the check cannot prove*).
