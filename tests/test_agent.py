@@ -354,3 +354,30 @@ def test_the_console_prints_a_models_emoji_on_windows():
     stream.write("All accepted ✅\n")
     stream.flush()
     assert "✅".encode("utf-8") in raw.getvalue()
+
+
+# ---- third review pass (PR #3) ----------------------------------------------------------------------
+async def test_the_repeated_call_is_in_the_trace():
+    bad = tool_call("read_page", {"path": "../secret.md"})
+    r = await run("task", M, server.mcp, FakeLLM(bad, bad))
+    assert r["stopped_by"] == "repeat"
+    assert len(r["trace"]) == 2 and r["trace"][-1]["result"].startswith("REPEAT")
+
+
+async def test_the_error_trace_entry_keeps_the_cost_so_far():
+    class Boom(FakeLLM):
+        def send(self, **kwargs):
+            if len(self.sent) == 1:
+                raise TimeoutError("x")
+            return super().send(**kwargs)
+    r = await run("task", M, server.mcp, Boom(tool_call("read_page", PAGE, cost=0.002)))
+    assert r["trace"][-1]["cost"] == pytest.approx(0.002)
+
+
+@pytest.mark.parametrize("message", [None, NS(content="hi")])     # no message; a message with no tool_calls field
+async def test_a_reply_with_a_broken_message_is_an_error_not_a_crash(message):
+    reply = NS(choices=[NS(message=message)], usage=NS(cost=0.0001))
+    r = await run("task", M, server.mcp, FakeLLM(reply, says("unused")))
+    assert r["stopped_by"] in ("error", "answer")
+    if message is None:
+        assert r["stopped_by"] == "error"
