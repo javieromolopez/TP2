@@ -24,7 +24,7 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
     - `read_progress(limit?)`
     - `save_result(topic, score, total, missed)`
 
-  Schemas are in behaviors 2–12.
+  Schemas are in behaviors 2–12. **Built so far** (November 30, 2026): `read_page`, `check_question`, `save_result`. The other five come later, and the agent's tests check for exactly the three that exist, so adding a tool means updating that test on purpose.
 - **Dependencies:** `mcp`.
 
 ### Study loop (`agent.py`)
@@ -103,15 +103,24 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 
 15. **The Week 8 loop, generalized:**
     - every tool request is parsed and validated against the schema the server published;
-    - an unknown tool is an error result;
-    - several calls in one reply each get their own `tool_call_id` result;
-    - the trace records every call, its arguments, its result and its seconds.
-16. **`ask_student(question_id)` is a host-side tool.** The loop prints the question from the server's stored copy, never from the model's text, reads the student's letter, and calls `grade_answer` itself. The model learns the result from the tool result. It never sees the student's letter before grading, and it cannot report a different letter. An id the server did not accept is an error result.
+    - an unknown tool (not among those the server listed) is an error result, checked before the approval gate, so it is never sent to a person or to the server;
+    - several calls in one reply each get their own `tool_call_id` result; at most 8 run from one reply;
+    - the trace records every call, its full arguments, its result and its seconds;
+    - an empty reply, a reply with no `choices`, and a refusal are checked in code (Failure handling);
+    - every answer ends with the program's own line naming the question ids the server accepted in this run, counted in code: *"Checked against the pages by the server: n questions (q1, …)."*
+16. **Not built yet (amended November 30, 2026, after the review of PR #3).** Until it is, the model's text reaches the student (Failure handling). **`ask_student(question_id)` is a host-side tool.** The loop prints the question from the server's stored copy, never from the model's text, reads the student's letter, and calls `grade_answer` itself. The model learns the result from the tool result. It never sees the student's letter before grading, and it cannot report a different letter. An id the server did not accept is an error result.
 17. **`save_result` is held, first by the server and then by each host.**
     - **In the server (the gate that holds in every host):** the call only records a pending request (behavior 11). Nothing reaches the progress log until a person runs `confirm.py` and answers `y`.
-    - **In our loop:** the loop asks `Save this session to your progress log? (y/n)` before calling `save_result`, and on `y` confirms the pending request itself, since the student just answered; on `n` nothing is called.
+    - **In our loop** (amended November 30, 2026, to the design in plan.md, Week 10): an approval gate that denies by default. Only the tools in `READ_ONLY` (`read_page`, `check_question`) run unasked. Any other tool, `save_result` included, runs only if the loop was started with `--approve` and the person answers `y` to `The agent wants to run <tool>(<arguments>). Allow? [y/N]`. Without `--approve`, on `n`, or with no keyboard, the call is denied and never reaches the server. On `y` the server still only records a pending request; the loop does not confirm it, so the student runs `python confirm.py`, as in Claude Code. *Previously:* the loop asked its own save question and confirmed the request itself; dropped so that one person's yes in the host never bypasses the server's gate.
     - **In Claude Code:** `save_result` is not on any allow list, so Claude Code's permission prompt asks first. A `PreToolUse` hook in `.claude/settings.json` also returns `ask` for `mcp__course__save_result`, so the host's gate holds even if someone allow-lists every tool. The student then runs `python confirm.py`.
-18. **Caps:** at most **20 steps** (chat calls) and **$0.05** per session, summed from `usage.cost`. When either trips, the loop stops without another chat call and prints the program's sentence: *"I stopped this quiz at the step/cost limit. Your score so far: s of n."* Nothing is saved. The trace records which cap tripped.
+18. **How a run ends** (amended November 30, 2026: the repeat rule and the error ending added, from plan.md, Week 10). `run` returns `stopped_by`, one of five; the model controls only the first:
+    - `answer`: the model replies with no tool call (followed by the program's checked-ids line, behavior 15).
+    - `steps`: **20 steps** (chat calls) used. *"I stopped this quiz at the step limit (20)."*
+    - `cost`: **$0.05** spent, summed from `usage.cost` and checked before every call (a reply with no cost is charged $0.01). *"I stopped this quiz at the cost limit ($0.05)."*
+    - `repeat`: a call that failed, was denied, or was a `check_question` rejected with `accepted: false` is asked for again unchanged (arguments compared as canonical JSON).
+    - `error`: the provider raised (timeout, network) or the reply had no `choices`. The trace keeps the error and the cost so far.
+
+    None of these makes another chat call, and nothing is saved. The spec's earlier sentence also gave *"Your score so far: s of n"*; that waits for `grade_answer` and `ask_student` (behavior 16), which are not built.
 
 **Tests and eval**
 
@@ -137,7 +146,8 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 ## Failure handling
 - **A missing or wrong `COURSE_REPO`:** the server still starts; every tool returns `{"error": "COURSE_REPO is not set or not a clone of ai-integration-course"}`, so both hosts can say what is wrong.
 - **A model that writes a bad question:** it gets the check's error and may rewrite it, within the eight-attempt limit. Fewer than five accepted questions means a shorter quiz, said so: "I could only check 3 questions against the pages."
-- **A model that never calls `check_question`** and writes a question in its text instead: in our loop it cannot reach the student, because only `ask_student` shows questions. In Claude Code it can, which is a known difference between the hosts, recorded in `CHECKS.md` and the presentation.
+- **A model that never calls `check_question`** and writes a question in its text instead: once `ask_student` is built, in our loop it cannot reach the student, because only `ask_student` shows questions. **Until then (amended November 30, 2026) it can, in both hosts**, and so can a model that shows the answer key (CHECKS.md, Week 10, run 2). What our loop does now: the system prompt forbids both, and the program's own line under every answer names the ids the server actually accepted, so a question that is not on that line was never checked.
+- **A model refusal** (a `refusal` and no content): the run ends as `answer` with *"The model declined: …"*, so the student sees it was the model, not the program.
 - **A missing `OPENROUTER_API_KEY`:** the loop exits with one line naming the variable; the no-key tests still run.
 - **A timeout or provider error:** the loop stops with the error in the trace and the score so far. Nothing is saved.
 - **An empty model reply** (reasoning ate the budget): `max_tokens=1500`, and an empty reply counts as a step with "the model returned nothing" in the trace.
