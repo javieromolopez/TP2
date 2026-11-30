@@ -226,6 +226,14 @@ async def test_the_same_successful_call_twice_is_allowed():
     assert (r["stopped_by"], r["steps"]) == ("answer", 3)
 
 
+async def test_the_same_rejected_question_with_its_keys_reordered_still_ends_the_run():
+    q = question(quote="This sentence is not on the page at all.")
+    first = tool_call("check_question", json.dumps(q))
+    reordered = tool_call("check_question", json.dumps(dict(reversed(list(q.items())))))
+    r = await run("task", M, server.mcp, FakeLLM(first, reordered))
+    assert r["stopped_by"] == "repeat"
+
+
 @pytest.mark.parametrize("raw", ["{not json", "[1, 2]", '"weeks/08/lab.md"'])
 async def test_bad_arguments_come_back_as_an_error_and_the_run_goes_on(raw):
     llm = FakeLLM(tool_call("read_page", raw), says("I could not read it."))
@@ -243,3 +251,106 @@ async def test_several_calls_in_one_reply_each_get_their_own_result(pending):
     assert [m["tool_call_id"] for m in llm.sent[1]["messages"] if m["role"] == "tool"] == ["a", "b", "c"]
     assert tool_results(llm)[2].startswith("DENIED")
     assert not pending.exists()
+
+
+# ---- review fixes (PR #3, REVIEW.md pass): spec behaviors 15, 18 and Failure handling ---------------
+async def test_an_unknown_tool_is_an_error_result_and_never_sent_for_approval():
+    llm = FakeLLM(tool_call("delete_everything", {}), says("That tool does not exist."))
+    await run("task", M, server.mcp, llm, approve=lambda name, args: pytest.fail("asked about an unknown tool"))
+    assert tool_results(llm)[0].startswith("ERROR: unknown tool")
+
+
+async def test_a_provider_error_ends_the_run_with_the_trace_and_cost_kept():
+    class Boom(FakeLLM):
+        def send(self, **kwargs):
+            if len(self.sent) == 1:
+                self.sent.append(kwargs)
+                raise TimeoutError("read timed out")
+            return super().send(**kwargs)
+    llm = Boom(tool_call("read_page", PAGE, cost=0.002))
+    r = await run("task", M, server.mcp, llm)
+    assert r["stopped_by"] == "error"
+    assert "TimeoutError" in r["answer"]
+    assert r["cost"] == pytest.approx(0.002)
+    assert r["trace"][0]["tool"] == "read_page" and "TimeoutError" in r["trace"][-1]["error"]
+
+
+async def test_a_reply_with_no_choices_is_an_error_not_a_crash():
+    empty = NS(choices=[], usage=NS(cost=0.0001))
+    r = await run("task", M, server.mcp, FakeLLM(empty))
+    assert r["stopped_by"] == "error"
+
+
+async def test_an_empty_reply_counts_as_a_step_and_the_run_goes_on():
+    llm = FakeLLM(says(""), says("Here is the quiz."))
+    r = await run("task", M, server.mcp, llm)
+    assert (r["stopped_by"], r["steps"]) == ("answer", 2)
+    assert r["trace"][0]["empty"] == "the model returned nothing"
+
+
+async def test_a_refusal_is_reported_as_the_models_refusal():
+    refusal = NS(choices=[NS(message=NS(content=None, tool_calls=None, refusal="I can't help with that."))],
+                 usage=NS(cost=0.0001))
+    r = await run("task", M, server.mcp, FakeLLM(refusal))
+    assert r["stopped_by"] == "answer"
+    assert r["answer"].startswith("The model declined:")
+
+
+async def test_the_answer_ends_with_the_ids_the_server_accepted():
+    llm = FakeLLM(tool_call("check_question", question()), says("Here is q1 and q2 and q3."))
+    r = await run("Quiz me", M, server.mcp, llm)
+    assert r["answer"].endswith("Checked against the pages by the server: 1 question (q1).")
+
+
+async def test_no_accepted_question_is_said_by_the_program():
+    llm = FakeLLM(tool_call("read_page", PAGE), says("Here are five questions: ..."))
+    r = await run("Quiz me", M, server.mcp, llm)
+    assert r["answer"].endswith("Checked against the pages by the server: 0 questions.")
+
+
+async def test_the_trace_records_seconds_and_full_arguments(capsys):
+    long_args = {"path": "weeks/08/" + "x" * 150 + ".md"}
+    llm = FakeLLM(tool_call("read_page", long_args), says("ok"))
+    r = await run("task", M, server.mcp, llm)
+    assert isinstance(r["trace"][0]["seconds"], float)
+    assert json.dumps(long_args) in capsys.readouterr().err       # arguments are not cut in the printed trace
+
+
+async def test_a_missing_key_stops_with_one_line_naming_it(monkeypatch):
+    monkeypatch.delenv("OPENROUTER_API_KEY", raising=False)
+    with pytest.raises(SystemExit) as e:
+        await run("task", M, server.mcp)
+    assert "OPENROUTER_API_KEY" in str(e.value) and "\n" not in str(e.value)
+
+
+async def test_only_so_many_calls_in_one_reply_are_run(monkeypatch):
+    monkeypatch.setattr(agent, "MAX_CALLS", 2)
+    llm = FakeLLM(tool_calls(*[call("read_page", PAGE, id=f"c{i}") for i in range(3)]), says("ok"))
+    await run("task", M, server.mcp, llm)
+    results = tool_results(llm)
+    assert len(results) == 3 and not results[1].startswith("NOT RUN") and results[2].startswith("NOT RUN")
+
+
+async def test_a_long_tool_result_is_cut_short(monkeypatch):
+    monkeypatch.setattr(agent, "MAX_RESULT", 100)
+    llm = FakeLLM(tool_call("read_page", PAGE), says("ok"))
+    await run("task", M, server.mcp, llm)
+    assert tool_results(llm)[0].endswith("[truncated]") and len(tool_results(llm)[0]) < 130
+
+
+def test_the_server_is_started_without_the_api_key(monkeypatch):
+    monkeypatch.setenv("OPENROUTER_API_KEY", "sk-test-not-real")
+    target = agent.server_target(None)
+    assert target.args == ["server.py"] and Path(target.cwd) == Path(agent.__file__).resolve().parent
+    assert "OPENROUTER_API_KEY" not in target.env
+    assert agent.server_target("http://localhost:8000/mcp") == "http://localhost:8000/mcp"
+
+
+def test_the_console_prints_a_models_emoji_on_windows():
+    import io
+    raw = io.BytesIO()
+    stream = io.TextIOWrapper(raw, encoding="cp1252")              # what the Windows console used in run 4
+    agent.utf8_console([stream])
+    stream.write("All accepted ✅\n")
+    stream.flush()
+    assert "✅".encode("utf-8") in raw.getvalue()
