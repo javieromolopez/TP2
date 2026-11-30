@@ -49,6 +49,8 @@ def ask(llm, model, messages, tools):
     c = llm.chat.send(**kwargs)
     if not getattr(c, "choices", None):                  # the reply's structure is checked, not assumed
         raise ValueError("the reply had no choices")
+    if getattr(c.choices[0], "message", None) is None:
+        raise ValueError("the reply had no message")
     cost = getattr(getattr(c, "usage", None), "cost", None)
     if cost is None:                                     # no cost reported is not the same as free
         print(f"warning: the reply reported no cost; charging ${UNKNOWN_COST}", file=sys.stderr)
@@ -110,12 +112,13 @@ async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost
             try:
                 msg, c = ask(llm, model, messages, tools)
             except Exception as e:                                 # ENDING: error (provider, timeout, malformed reply)
-                note(step=step, error=f"{e.__class__.__name__}: {e}")
+                note(step=step, error=f"{e.__class__.__name__}: {e}", cost=round(cost, 6))
                 return done(f"I stopped: the model call failed ({e.__class__.__name__}: {e}). Nothing was saved.",
                             "error", step)
             cost += c
-            if not msg.tool_calls:
-                content = (msg.content or "").strip()
+            calls = getattr(msg, "tool_calls", None)
+            if not calls:
+                content = (getattr(msg, "content", None) or "").strip()
                 refusal = getattr(msg, "refusal", None)
                 if not content and refusal:                        # the model declined: say so, as the model's
                     return done(f"The model declined: {refusal}", "answer", step)
@@ -124,15 +127,16 @@ async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost
                     messages.append({"role": "user", "content": "Your reply was empty. Continue the task."})
                     continue
                 return done(content, "answer", step)               # ENDING: answer (the only one the model controls)
-            messages.append({"role": "assistant", "content": msg.content or "",
+            messages.append({"role": "assistant", "content": getattr(msg, "content", None) or "",
                              "tool_calls": [{"id": tc.id, "type": "function",
                                              "function": {"name": tc.function.name, "arguments": tc.function.arguments}}
-                                            for tc in msg.tool_calls]})
-            for i, tc in enumerate(msg.tool_calls):
+                                            for tc in calls]})
+            for i, tc in enumerate(calls):
                 name, raw = tc.function.name, tc.function.arguments or "{}"
                 args = parsed(raw)
                 key = (name, json.dumps(args, sort_keys=True) if isinstance(args, dict) else raw)
                 if key in failed:                                  # ENDING: repeat (decision 2)
+                    note(step=step, tool=name, arguments=raw, result="REPEAT: not run; asked for again unchanged")
                     return done(f"I stopped: {name} failed, was rejected or was denied, and was asked for "
                                 "again unchanged.", "repeat", step)
                 started = time.monotonic()
