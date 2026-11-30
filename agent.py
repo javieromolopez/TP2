@@ -143,6 +143,8 @@ if __name__ == "__main__":
     p.add_argument("--max-steps", type=int, default=20)
     p.add_argument("--max-cost", type=float, default=0.05, help="dollars")
     a = p.parse_args()
+    for stream in (sys.stdout, sys.stderr):      # a model's emoji crashed the Windows console (cp1252); CHECKS.md, Week 10
+        stream.reconfigure(encoding="utf-8", errors="replace")
     if a.server and a.server.startswith("http"):
         target = a.server
     else:
