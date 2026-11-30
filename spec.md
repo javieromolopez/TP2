@@ -1,32 +1,172 @@
 # Spec
 
-<!-- The agent writes this from the approved intent. You validate it against the intent.
-     If the spec and the intent disagree, the intent wins until you change the intent. -->
-
 ## Intent
-Which `intent/*.md` file(s) this spec implements.
+Implements `intent/course-server.md` and `intent/study-agent.md` (both approved November 16, 2026).
+
+**The task:** a student asks for a quiz on a week or topic of CPSC 415. The agent reads the matching course pages through our MCP server, writes five multiple-choice questions, and gets each one accepted by the server's check. It asks them one at a time, the server grades each answer in code, and the agent explains every miss with the quote from the page. Finally it offers to save the result, which is written only if the student says yes. The same task runs in two hosts: Claude Code and our own loop.
 
 ## Components
-One entry per component. Two design decisions are required for each.
 
-### <component name>
+### Course server (`server.py`)
+- **What it does:** An MCP server over stdio. It exposes eight tools (behaviors 1–14) over the Markdown pages of a pinned local clone of `kousen/ai-integration-course`. It finds and reads pages, checks generated questions against the pages they cite, keeps the accepted questions for the session, grades answers, reads the progress log, and records a pending request to save a session (a person confirms it with `confirm.py`).
+- **Language:** Python 3.12. **Why:** the course rule for TP2, and the official `mcp` Python SDK is the reference implementation. Both of us shipped Python in TP1 and the Week 8 loop. Alternative considered: TypeScript with the official `@modelcontextprotocol/sdk`, which has the most MCP examples. Rejected: neither of us has shipped TypeScript, the course rule names Python, and our loop is Python, so one language covers both hosts' code and the tests.
+- **Model:** **None.** The server is plain code. Every decision it makes (scope, question check, grading) must not depend on a model, which is the point of "the program decides". Alternative considered: a model inside `check_question` to judge whether the answer is correct. Rejected: it would let a model grade a model, and it adds a key, a cost, and nondeterminism to the server (see What the check cannot prove).
+- **Interfaces:**
+  - Started as `python server.py` (one file at the repository root, as the Week 9 lab requires; changed from a `server/` package on November 23).
+  - **Environment:** `COURSE_REPO` (path to the clone; if unset, the sibling folder `../ai-integration-course`); `COURSE_COMMIT` (the pin, default `628c630`); `STUDY_PENDING` (default `./pending.jsonl`) and `STUDY_LOG` (default `./progress.jsonl`), both git-ignored.
+  - **Tools:**
+    - `course_info()`
+    - `list_pages(week?)`
+    - `search_course(query, limit?)`
+    - `read_page(path)`
+    - `check_question(stem, options, answer, source, quote)`
+    - `grade_answer(question_id, letter)`
+    - `read_progress(limit?)`
+    - `save_result(topic, score, total, missed)`
+
+  Schemas are in behaviors 2–12. **Built so far** (November 30, 2026): `read_page`, `check_question`, `save_result`. The other five come later, and the agent's tests check for exactly the three that exist, so adding a tool means updating that test on purpose.
+- **Dependencies:** `mcp`.
+
+### Study loop (`agent.py`)
+- **What it does:** Our own host. It connects to the course server as an MCP client over stdio, lists its tools, and passes their schemas to the model as OpenRouter `tools`. It runs the Week 8 loop: the model asks for tools, the program validates, runs, refuses or holds each request, and sends the results back. It also adds the two host-side tools that keep the student-facing decisions in the program: `ask_student` (behavior 16, not built yet; amended November 30, 2026) and the gate on `save_result` (behavior 17). It caps steps and cost, stops a repeated failing call (behavior 18), and prints the trace.
+- **Language:** Python 3.12. **Why:** same as the server, and the Week 8 loop (`cpsc415-portfolio/tools/loop.py`) was the planned starting point. *Amended November 30, 2026:* `agent.py` started from the course's `examples/agent-loop/agent.py` instead (the Week 10 lab's instruction), which is the same Week 8 loop grown into an agent. Alternative considered: Java with `java.net.http` and an MCP Java SDK, matching Javier's portfolio. Rejected: TP2 requires Python, and two languages would double the tests.
+- **Model:** **Cheap: `xiaomi/mimo-v2.6-flash`**, sent with `reasoning: {"enabled": false}` (with reasoning on, it spends its budget thinking and answers nothing; Week 5). **Stronger: `minimax/minimax-m3`**, a reasoning model and the class model. **Why:** both support tool calling on OpenRouter, and in the Week 8 eval (5 questions each, November 15) both called the right tools on every question. MiMo cost $0.00015–0.00045 per tool question against M3's $0.0006–0.0009, and wrote the more careful answer on the "yesterday" question. The eval compares them on this task: questions accepted on the first try, rewrites, steps, cost and seconds per quiz. Alternative considered: a frontier model (for example an Anthropic or OpenAI flagship) as the strong side. Rejected for the default because of cost; it gets one comparison run if both class models fail the question check more than half the time.
+- **Interfaces:**
+  - `python agent.py "Quiz me on weeks/08/lab.md" [--model M] [--approve] [--max-steps N] [--max-cost D]` (one file at the repository root, as the Week 10 lab requires; changed from an `agent/` package on November 30)
+  - Reads `OPENROUTER_API_KEY` from the environment. Starts the server itself as a subprocess, passing `COURSE_REPO`.
+  - Prints the trace to stderr as it runs (each call with its full arguments and seconds), then the answer, `stopped_by`, steps and the session cost. *Amended November 30, 2026:* printing each question from the server's copy and reading the student's letter waits for `ask_student` (behavior 16), which is not built.
+- **Dependencies:** `mcp` (the client side), `openrouter`.
+
+### Claude Code host (`.mcp.json`, `.claude/`)
+- **What it does:** Registers the course server for Claude Code in project scope, so Claude Code is the second host for the same task. A saved session transcript in `transcripts/` shows a full quiz done through our tools.
+- **Language:** JSON configuration, plus one Python `PreToolUse` hook (behavior 17). **Why:** that is how Claude Code registers MCP servers and gates tools. The hook is the Week 5 pattern.
+- **Model:** whatever model the session runs (through `orclaude`), recorded in the transcript. **Why:** the host is not ours to configure beyond the tools. The comparison of models is done in our loop.
+- **Interfaces:**
+  - `.mcp.json` declares `course` → `python server.py`.
+  - `.claude/settings.json` holds the hook.
+- **Dependencies:** none beyond the server's.
+
+### Tests and eval (`tests/`)
 - **What it does:**
-- **Language:** <language>. **Why:** alternatives considered and the trade-off. Java and Python are both permitted; unfamiliar-language practice is a separate guided exercise.
-- **Model:** <vendor/model-slug>. **Why:** what you compared it against (at least one cheap model versus one frontier model on a real task) and what differed.
-- **Interfaces:** inputs, outputs, files, endpoints.
-- **Dependencies:**
+  - **No-key tests** call the server's tools through the protocol with an in-memory `Client(mcp)` (no subprocess), and the loop with a scripted fake model. They need no network and no model (behavior 19).
+  - **The billed eval** runs the task on both models and is skipped without a key (behavior 20).
+- **Language:** Python with `pytest`. **Model:** the two above, in the eval only.
+- **Dependencies:** `pytest`, `ruff` (development only).
+
+### Dependencies
+- `mcp` (version 2, checked with 2.3.0): the official MCP Python SDK. **Why:** it is required by the course, and it gives us the stdio transport, tool schemas built from type hints (so argument types and limits are checked before our code runs), `ToolError` for error results, and the `Client` that both our tests (in memory) and our loop (over stdio) use. Alternative considered: writing JSON-RPC by hand. Rejected: more code to get wrong, and no host would trust it more.
+- `openrouter` (checked with 1.3.213): the OpenRouter Python SDK, used only by `agent.py`. **Why:** it is required by the course for our loop, it is the same `chat.send` call shape as Week 8, and its replies carry `usage.cost`, which the cost cap sums. Alternative considered: raw HTTP with `httpx`. Rejected: we would parse tool calls and costs by hand, and the server never needs it.
+- `pytest` (checked with 9.2.0): the no-key tests and the billed eval. **Why:** the course's test runner since Week 8; with the `anyio` plugin that comes with `mcp` it runs async tests against `Client(mcp)`, so every misuse case goes through the protocol in under a second with no key. `ruff`: the linter; its findings are recorded in `CHECKS.md`.
+- **Nothing for search.** Keyword scoring over about 40 pages is a few lines of plain Python. Embeddings would add a key, a cost and an index to the server, so they are added only if the eval shows keyword search missing the right page.
 
 ## Behavior
-Requirements the tests will check. Number them.
 
-1.
-2.
+**The materials and their scope**
+1. **The pin is checked, not assumed.** At startup the server reads `COURSE_REPO`'s current commit. `course_info()` returns `{"repo", "commit", "pinned", "matches_pin": bool, "pages": n}`. A mismatch is reported in every tool result as `"warning": "course repo is at <x>, pinned <y>"`; it does not stop the server. The eval fails if `matches_pin` is false.
+2. **Only pages in scope are ever read:** `.md` files under `weeks/` and `assignments/`, plus `syllabus.md`. A `path` is accepted only if it is relative, contains no `..`, has no drive letter or leading `/`, ends in `.md`, and resolves inside `COURSE_REPO` to one of those files. Anything else returns `{"error": "path is outside the course pages; use list_pages to see what exists"}` without opening a file.
+3. **`list_pages(week: int | None)`** returns `[{"path", "title"}]`, with the title taken from the first `#` heading. `week` must be an integer from 1 to 13; for Week 8 it returns the files under `weeks/08/`.
+4. **`search_course(query: str, limit: int = 5)`**: `query` must have 2 to 200 characters and `limit` must be from 1 to 10. Search is case-insensitive keyword scoring by section (`##` headings). It returns `[{"path", "heading", "snippet", "score"}]`, or `{"results": [], "note": "no page mentions <query>"}`.
+5. **`read_page(path: str)`** returns `{"path", "title", "text", "commit"}`. Pages longer than 20,000 characters return the first 20,000 with `"truncated": true`.
+
+**The question check: the program decides**
+
+6. **`check_question(stem, options, answer, source, quote)`** accepts a question only if all of the following hold:
+   - `stem` has 10 to 400 characters;
+   - `options` is an object with exactly the keys `A`, `B`, `C`, `D`, each a non-empty string of at most 200 characters, all four different;
+   - `answer` is one of `A`, `B`, `C`, `D`;
+   - `source` passes the scope rule (2);
+   - `quote` has 15 to 300 characters and **appears verbatim in `source`**, after both are normalized the same way: whitespace runs collapsed to one space, Markdown `*`, `_` and backticks removed, and case kept.
+
+   Lengths, the four keys and the answer letter are enforced by the schema (an error result). The check's own verdict is a normal result: every problem is named in one, for example `{"accepted": false, "problems": ["quote not found in weeks/08/lab.md; copy a sentence from the page exactly"]}`. A source outside scope, or `COURSE_REPO` missing, is an error result (behavior 12).
+7. **An accepted question is stored for the session** with an id (`q1`, `q2`, …) and returned as `{"accepted": true, "question_id": "q3"}`. The model gets back the id, not a copy of the answer.
+8. **Five questions per quiz, at most eight attempts.** After eight `check_question` calls in a session, further calls return `{"error": "question limit reached; quiz with the accepted questions"}`. Rejections count toward the eight.
+
+**Grading: the program decides**
+
+9. **`grade_answer(question_id, letter)`** compares `letter` (`A`–`D`, case-insensitive) with the stored key in code. It returns `{"correct": bool, "correct_letter", "source", "quote"}`. An unknown id is an error result. A question can be graded once; a second attempt returns `{"error": "q3 was already graded"}`.
+
+**Progress: one gated side effect**
+
+10. **`read_progress(limit: int = 5)`** returns the last `limit` sessions from `STUDY_LOG` (`limit` from 1 to 20), or an empty list if the file does not exist.
+11. **`save_result(topic, score, total, missed)` records a request; it does not save.** The server cannot ask the student, so it appends one JSON line to `STUDY_PENDING`: `{"id", "when", "topic", "score", "total", "missed": [question ids], "commit"}` and returns `{"saved": false, "pending": true, "pending_id", "note"}`. `score` and `total` are integers with 0 ≤ score ≤ total ≤ 8; `topic` has 1 to 100 characters. A `missed` id the server never accepted is a normal result (`{"pending": false, "unknown_ids": [...]}`) and nothing is written. `STUDY_LOG` changes only when a person runs `python confirm.py` and answers `y` to that request. Writing `STUDY_PENDING` is the server's only write.
+12. **Every tool validates in code; problems come back as results the model can read.**
+    - Bad types, missing arguments, and out-of-range lengths or numbers are rejected by the schema (built from the type hints) before our function runs: an error result (`is_error`).
+    - A failed call (a path outside scope, `COURSE_REPO` missing, the pending file not writable, `score > total`) raises `ToolError` with a sentence saying what to send instead: an error result.
+    - Something that is simply not there (a page in scope that does not exist, a quote not in the page) is a **normal result** that says so, for example `{"found": false}` or `{"accepted": false, "problem": ...}`.
+
+**Both hosts**
+
+13. **The same eight tools, schemas and descriptions** are seen by Claude Code and by our loop. Neither host gets a private tool from the server.
+14. **Tool descriptions are instructions,** not labels. For example, `check_question`: "Call this for every question before showing it to the student. Only accepted questions may be asked."
+
+**Our loop**
+
+15. **The Week 8 loop, generalized** (amended November 30, 2026, after the review of PR #3: the unknown-tool check moved before the approval gate, so a made-up tool name is never sent to a person; the limit of 8 calls per reply, which `agent.py` already had, is now written here; full arguments in the trace, so a person can judge a question's keyed letter; the reply checks and the checked-ids line added because CHECKS.md, Week 10, showed a model hiding or misreporting what the server accepted):
+    - every tool request is parsed and validated against the schema the server published;
+    - an unknown tool (not among those the server listed) is an error result, checked before the approval gate, so it is never sent to a person or to the server;
+    - several calls in one reply each get their own `tool_call_id` result; at most 8 run from one reply;
+    - the trace records every call, its full arguments, its result and its seconds;
+    - an empty reply, a reply with no `choices`, and a refusal are checked in code (Failure handling);
+    - every answer ends with the program's own line naming the question ids the server accepted in this run, counted in code: *"Checked against the pages by the server: n questions (q1, …)."*
+16. **Not built yet (amended November 30, 2026, after the review of PR #3).** Until it is, the model's text reaches the student (Failure handling). **`ask_student(question_id)` is a host-side tool.** The loop prints the question from the server's stored copy, never from the model's text, reads the student's letter, and calls `grade_answer` itself. The model learns the result from the tool result. It never sees the student's letter before grading, and it cannot report a different letter. An id the server did not accept is an error result.
+17. **`save_result` is held, first by the server and then by each host.**
+    - **In the server (the gate that holds in every host):** the call only records a pending request (behavior 11). Nothing reaches the progress log until a person runs `confirm.py` and answers `y`.
+    - **In our loop** (amended November 30, 2026, to the design in plan.md, Week 10): an approval gate that denies by default. Only the tools in `READ_ONLY` (`read_page`, `check_question`) run unasked. Any other tool, `save_result` included, runs only if the loop was started with `--approve` and the person answers `y` to `The agent wants to run <tool>(<arguments>). Allow? [y/N]`. Without `--approve`, on `n`, or with no keyboard, the call is denied and never reaches the server. On `y` the server still only records a pending request; the loop does not confirm it, so the student runs `python confirm.py`, as in Claude Code. *Previously:* the loop asked its own save question and confirmed the request itself; dropped so that one person's yes in the host never bypasses the server's gate.
+    - **In Claude Code:** `save_result` is not on any allow list, so Claude Code's permission prompt asks first. A `PreToolUse` hook in `.claude/settings.json` also returns `ask` for `mcp__course__save_result`, so the host's gate holds even if someone allow-lists every tool. The student then runs `python confirm.py`.
+18. **How a run ends** (amended November 30, 2026: the repeat rule and the error ending added, from plan.md, Week 10). `run` returns `stopped_by`, one of five; the model controls only the first:
+    - `answer`: the model replies with no tool call (followed by the program's checked-ids line, behavior 15).
+    - `steps`: **20 steps** (chat calls) used. *"I stopped this quiz at the step limit (20)."*
+    - `cost`: **$0.05** spent, summed from `usage.cost` and checked before every call (a reply with no cost is charged $0.01). *"I stopped this quiz at the cost limit ($0.05)."*
+    - `repeat`: a call that failed, was denied, or was a `check_question` rejected with `accepted: false` is asked for again unchanged (arguments compared as canonical JSON).
+    - `error`: the provider raised (timeout, network) or the reply had no `choices`. The trace keeps the error and the cost so far.
+
+    None of these makes another chat call, and nothing is saved. The spec's earlier sentence also gave *"Your score so far: s of n"*; that waits for `grade_answer` and `ask_student` (behavior 16), which are not built.
+
+**Tests and eval**
+
+19. **No-key tests** cover each tool's misuse cases:
+    - path escapes (`../`, absolute paths, `.git/config`, a non-`.md` file);
+    - search arguments out of range;
+    - a question with a missing option, duplicate options, a bad answer letter, a source out of scope, a quote that is not in the page, and a quote that differs only in whitespace or emphasis (accepted);
+    - the ninth question;
+    - grading an unknown id and grading twice;
+    - a `save_result` with `score > total`;
+    - in the loop, with a scripted fake model: the endless caller stopped by both caps; the repeat rule; a provider error; an empty reply and a refusal; the save denied with nobody to ask or on `n`, and recorded as pending (not written to the log) on `y`; an unknown tool. *Amended November 30, 2026:* "the save written on `y`" became "recorded as pending" with behavior 17's change, and the test of `ask_student` showing the server's text waits for behavior 16.
+
+    The tests use a small fixture course directory, so they need neither the clone nor a network.
+20. **The billed eval:** five sessions (Week 4, Week 7, Week 8, "MCP" by topic, and "Week 14", which does not exist) on each model, with a scripted student who answers from a fixed list of letters. It records:
+    - questions accepted on the first try, rejections and rewrites;
+    - steps, cost and seconds;
+    - whether either cap tripped;
+    - whether every asked question's quote is in its page (re-checked by the eval itself);
+    - for "Week 14", that no question is invented.
+
+    Results go to `CHECKS.md`.
 
 ## Failure handling
-What happens on bad input, a refused or hallucinated model response, a missing key, a timeout.
+- **A missing or wrong `COURSE_REPO`:** the server still starts; every tool returns `{"error": "COURSE_REPO is not set or not a clone of ai-integration-course"}`, so both hosts can say what is wrong.
+- **A model that writes a bad question:** it gets the check's error and may rewrite it, within the eight-attempt limit. Fewer than five accepted questions means a shorter quiz, said so by the program. *Amended November 30, 2026, after the review of PR #3:* the program says it with the checked-ids line under every answer (behavior 15), "Checked against the pages by the server: 3 questions (q1, q2, q3).", whatever the count, instead of "I could only check 3 questions against the pages.", because the loop does not yet know how many questions the student asked for; the shorter-quiz sentence comes with `ask_student`.
+- **A model that never calls `check_question`** and writes a question in its text instead: once `ask_student` is built, in our loop it cannot reach the student, because only `ask_student` shows questions. **Until then (amended November 30, 2026) it can, in both hosts**, and so can a model that shows the answer key (CHECKS.md, Week 10, run 2). What our loop does now: the system prompt forbids both, and the program's own line under every answer names the ids the server actually accepted, so a question that is not on that line was never checked.
+- **A model refusal** (added November 30, 2026, after the review of PR #3, which found refusals unhandled; a `refusal` and no content): the run ends as `answer` with *"The model declined: …"*, so the student sees it was the model, not the program.
+- **A missing `OPENROUTER_API_KEY`:** the loop exits with one line naming the variable; the no-key tests still run.
+- **A timeout or provider error:** the loop stops (`stopped_by="error"`) with the error and the cost so far in the trace. Nothing is saved. *Amended November 30, 2026:* "the score so far" waits for `grade_answer` and `ask_student`; there is no score to report yet.
+- **An empty model reply** (reasoning ate the budget): `max_tokens=1500`, and an empty reply counts as a step with "the model returned nothing" in the trace.
+
+## What the check cannot prove
+The quote check proves that a question is tied to real text on the cited page. It does **not** prove that the keyed answer is the one the quote supports, or that the three wrong options are actually wrong. A model can quote a true sentence and key the wrong letter. The eval samples questions for a person (one of us) to judge, and `CHECKS.md` reports how many were wrong despite passing the check.
 
 ## Cost estimate
-Tokens or calls per use, and what a semester of use costs at the chosen model's price.
+- **One quiz:** about 12–16 chat calls. Each carries the system prompt, the tool schemas, and one or two pages read (about 3,000–8,000 tokens of course text), plus the growing conversation.
+- **MiMo:** about $0.005–0.015 per quiz, from Week 8's $0.0002–0.0005 per call with smaller prompts.
+- **M3:** about two to three times that.
+- **The cap of $0.05** is about three times the expected cost of the stronger model.
+- **The eval:** 5 sessions × 2 models, about $0.10–0.30 per run. Twenty runs over the project, plus development, come to about **$5–8**, under the course's $10. The running total is kept in `README.md`.
 
 ## Out of scope
-Carried over from the intent, plus anything the design ruled out.
+- Live Moodle, grades, or any classmate's data.
+- Short-answer questions, model grading, partial credit.
+- Embeddings or a vector index (unless the eval shows keyword search failing).
+- A web interface.
+- Hosting the server anywhere but the student's machine.
+- Copying any course page into this repository.
+- Any write except the progress log.

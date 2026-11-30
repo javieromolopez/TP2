@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "course": {"command": "python", "args": ["server.py"]}
+  }
+}
