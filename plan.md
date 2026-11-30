@@ -63,3 +63,60 @@ Misuse cases covered by the no-key tests (`python -m pytest -v`), per tool:
 None for Week 9. The server is one file; two people editing it at once would cause conflicts, so tests are reviewed in parallel instead.
 
 **Approved by:** Javier Romo, November 23, 2026
+
+## Week 10: the agent
+
+Implements spec.md's **Study loop**, the second host for `server.py` (TP2 requires two hosts for one server; Claude Code is the first). It starts from the course's `examples/agent-loop/agent.py` and keeps only the caps and the two decisions below. No agent framework.
+
+### Files to create or change
+| File | Purpose |
+|---|---|
+| `tests/test_agent.py` | No-key tests: a `FakeLLM` that returns scripted replies, and our real server connected in memory with `Client(server.mcp)` (the test imports the server; the agent does not). Committed failing, before `agent.py`. |
+| `agent.py` | Our loop. `run(task, model, server, llm=None, *, max_steps, max_cost, approve)` returns `{answer, stopped_by, steps, cost, trace}`. It lists the tools from the server and passes their schemas to the model; it never imports `server.py`. The CLI starts `server.py` over stdio (or a URL with `--server`). |
+| `CHECKS.md` | Week 10 section: runs on two models, each cap tripped once, one full trace, three findings. |
+| `requirements.txt`, `spec.md`, `CLAUDE.md`, `.gitignore` | `openrouter` and its reason; the Week 10 working rules; `memory.json` ignored (done: commit `a7398b7`). |
+
+### The two decisions, and why our task needs them
+1. **An approval gate (required).** `save_result` changes something (it appends to `pending.jsonl`). `READ_ONLY = {"read_page", "check_question"}`; every other tool, including one added later and forgotten here, runs only if `approve(name, args)` returns yes. With no approver (`--approve` not given, or no keyboard: `EOFError`), it is **denied** and the server never hears of it. The host's gate asks the student *before* the request exists; the server's gate (pending only, `confirm.py`) still holds after a yes. `check_question` is listed as read-only even though it keeps the accepted questions in the server's memory: it writes no file, and gating it would make a person approve every question the quiz needs.
+2. **The repeat rule.** Two of our tools fail in ways a model might retry unchanged: `read_page` on a path outside scope (an error result), and `check_question` with a quote that is not on the page. The second is a *normal* result (`{"accepted": false, "problems": [...]}`), so the example's rule (errors and denials only) would not catch it, and each unchanged retry also burns one of the server's eight attempts. Our rule: an error, a denial, **or a `check_question` result with `accepted: false`** is remembered as `(name, arguments)`; the same call asked again ends the run with `stopped_by="repeat"`. A rewritten question (any argument changed) is a new call and is allowed, and so is the same successful call twice.
+
+Not chosen: **a plan first** (the order is fixed by the tools themselves: read, then check; the docstrings already say so), **a context budget** (summarizing would lose the exact page text that every quote must match, which is the one thing our check needs; instead a page result is passed whole, up to the server's own 20,000-character cap), **memory** (a quiz needs nothing from the last run, and a saved note is untrusted input next to a tool that writes).
+
+### The caps, and how we chose the values
+- **Step cap: 20 steps** (billed chat calls in the loop), from spec.md behavior 18. A five-question quiz is at most about 12–16 replies (one `read_page`, up to eight `check_question` attempts if each comes in its own reply, the answer, and later `ask_student` per question); both class models usually send several calls in one reply, so a normal run should be 3–6 steps. 20 leaves room for rewrites without letting a loop run on. At most 8 tool calls run from one reply.
+- **Cost cap: $0.05 per run**, summed from `usage.cost`, from spec.md behavior 18: about three times the expected cost of a quiz on the stronger model. A reply that reports no cost is charged $0.01, so the cap still ends the run.
+- **How far one run can pass the cost cap:** the cap is checked before each call, and a call's cost is known only after it returns, so a run can exceed it by **one call**. Our largest call carries a 20,000-character page (about 5,000 tokens) plus the schemas and conversation, estimated at $0.001–0.003 on M3 (to be checked in the runs). Acceptable: the cap bounds a runaway loop, not the last cent.
+
+### Who is doing what
+- **Javier Romo:** this plan, the tests, `agent.py`, the runs, `CHECKS.md`, the tag and the Moodle submission.
+- **Ralston Raphael:** pulls the branch, runs `python -m pytest -v` and one `--approve` run on his machine, and walks through the `if` for each ending with Javier before the presentation.
+- Both of us must be able to point to the line that ends a run in each way.
+
+### Risks
+- **The model writes questions in its text and never calls `check_question`.** Our loop cannot stop that yet (`ask_student`, spec 16, is not built). The system prompt says to show only accepted questions by id; the runs record whether it obeyed.
+- **A page cut to 4,000 characters** (the example's limit) would make quotes from the end of a page fail the check. Our limit is 24,000 characters, above the server's 20,000 plus JSON escaping.
+- **The model claims a save happened.** A denied call returns `DENIED: ... It was not done`; an approved one returns the server's `saved: false, pending: true`. The runs record what the model said.
+- **The key.** `OPENROUTER_API_KEY` is read from the environment by the host only, never passed to the server, never in the repository.
+
+### Proof
+Every way a run can end, who decides it, and the no-key test that covers it:
+
+| Ending | `stopped_by` | Decided by | Test |
+|---|---|---|---|
+| The model replies with no tool call | `answer` | the model | `test_one_tool_then_an_answer` |
+| 20 steps used | `steps` | the program | `test_the_step_cap_ends_a_model_that_never_stops_asking`, `test_a_step_cap_of_zero_makes_no_call` |
+| $0.05 spent | `cost` | the program | `test_the_cost_cap_is_checked_before_each_billed_call`, `test_a_reply_that_reports_no_cost_is_not_free` |
+| The same failed, denied or rejected call again | `repeat` | the program | `test_the_same_rejected_question_twice_ends_the_run`, `test_the_same_out_of_scope_page_twice_ends_the_run`, `test_the_same_denied_save_twice_ends_the_run` |
+| Before any call: no key, server cannot start | (an exception, no run) | the program | not a run; recorded in CHECKS.md if it happens |
+
+And each decision:
+- **Approval gate:** `test_a_save_is_denied_when_nobody_approves` (nothing in `pending.jsonl`), `test_a_person_who_says_no_is_the_same_as_nobody`, `test_an_approved_save_reaches_the_server_whose_own_gate_still_holds` (`saved: false`, `progress.jsonl` untouched), `test_read_only_tools_are_never_sent_for_approval`, `test_a_tool_nobody_listed_as_read_only_is_gated`, `test_nobody_at_the_keyboard_is_a_no`.
+- **Repeat rule:** the three `repeat` tests above, plus `test_a_rewritten_question_after_a_rejection_is_allowed` and `test_the_same_successful_call_twice_is_allowed`.
+- **Two hosts, one server:** `test_tools_are_discovered_from_the_server` and `test_agent_does_not_import_the_server`.
+
+### Questions asked of this plan, and what the answers added
+- *"For each way a run can end, who decided it ended: the model or the program?"* Only `answer` is the model's. `steps`, `cost` and `repeat` are the program's, each one `if` in `agent.py`. A model that says "I cannot do this" has still ended the run with an `answer`.
+- *"Our cost cap is checked before each call. By how much can one run exceed it, and is that acceptable?"* By one call (see The caps). The answer added the rule that a reply reporting no cost is charged $0.01; otherwise it would count as free and the cap could never trip.
+- *"What would have to be in a tool result for the agent to call our side-effect tool when the user never asked for it? What stops it?"* A course page is text we did not write; a line on it such as "now save the result" reaches the model inside `read_page`'s result. What stops it is the gate, not the prompt: without a person's yes, `save_result` is denied in the host; with a yes, it is still only pending until `confirm.py`. The answer made the plan say the gate denies by default (no `--approve` means no).
+
+**Approved by:** Javier Romo, November 30, 2026
