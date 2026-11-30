@@ -27,12 +27,12 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
   Schemas are in behaviors 2–12.
 - **Dependencies:** `mcp`.
 
-### Study loop (`agent/`)
+### Study loop (`agent.py`)
 - **What it does:** Our own host. It connects to the course server as an MCP client over stdio, lists its tools, and passes their schemas to the model as OpenRouter `tools`. It runs the Week 8 loop: the model asks for tools, the program validates, runs, refuses or holds each request, and sends the results back. It also adds the two host-side tools that keep the student-facing decisions in the program: `ask_student` (behavior 16) and the gate on `save_result` (behavior 17). It caps steps and cost (behavior 18) and prints the trace.
 - **Language:** Python 3.12. **Why:** same as the server, and the Week 8 loop (`cpsc415-portfolio/tools/loop.py`) is the starting point. Alternative considered: Java with `java.net.http` and an MCP Java SDK, matching Javier's portfolio. Rejected: TP2 requires Python, and two languages would double the tests.
 - **Model:** **Cheap: `xiaomi/mimo-v2.6-flash`**, sent with `reasoning: {"enabled": false}` (with reasoning on, it spends its budget thinking and answers nothing; Week 5). **Stronger: `minimax/minimax-m3`**, a reasoning model and the class model. **Why:** both support tool calling on OpenRouter, and in the Week 8 eval (5 questions each, November 15) both called the right tools on every question. MiMo cost $0.00015–0.00045 per tool question against M3's $0.0006–0.0009, and wrote the more careful answer on the "yesterday" question. The eval compares them on this task: questions accepted on the first try, rewrites, steps, cost and seconds per quiz. Alternative considered: a frontier model (for example an Anthropic or OpenAI flagship) as the strong side. Rejected for the default because of cost; it gets one comparison run if both class models fail the question check more than half the time.
 - **Interfaces:**
-  - `python -m agent "Quiz me on Week 8" [--model M]`
+  - `python agent.py "Quiz me on weeks/08/lab.md" [--model M] [--approve] [--max-steps N] [--max-cost D]` (one file at the repository root, as the Week 10 lab requires; changed from an `agent/` package on November 30)
   - Reads `OPENROUTER_API_KEY` from the environment. Starts the server itself as a subprocess, passing `COURSE_REPO`.
   - Prints each question, reads the student's letter from the keyboard, and prints the trace and the session cost at the end.
 - **Dependencies:** `mcp` (the client side), `openrouter`.
@@ -55,7 +55,7 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 
 ### Dependencies
 - `mcp` (version 2, checked with 2.3.0): the official MCP Python SDK. **Why:** it is required by the course, and it gives us the stdio transport, tool schemas built from type hints (so argument types and limits are checked before our code runs), `ToolError` for error results, and the `Client` that both our tests (in memory) and our loop (over stdio) use. Alternative considered: writing JSON-RPC by hand. Rejected: more code to get wrong, and no host would trust it more.
-- `openrouter`: the OpenRouter Python SDK. **Why:** it is required by the course for our loop, and it is the same call shape as Week 8.
+- `openrouter` (checked with 1.3.213): the OpenRouter Python SDK, used only by `agent.py`. **Why:** it is required by the course for our loop, it is the same `chat.send` call shape as Week 8, and its replies carry `usage.cost`, which the cost cap sums. Alternative considered: raw HTTP with `httpx`. Rejected: we would parse tool calls and costs by hand, and the server never needs it.
 - `pytest` (checked with 9.2.0): the no-key tests and the billed eval. **Why:** the course's test runner since Week 8; with the `anyio` plugin that comes with `mcp` it runs async tests against `Client(mcp)`, so every misuse case goes through the protocol in under a second with no key. `ruff`: the linter; its findings are recorded in `CHECKS.md`.
 - **Nothing for search.** Keyword scoring over about 40 pages is a few lines of plain Python. Embeddings would add a key, a cost and an index to the server, so they are added only if the eval shows keyword search missing the right page.
 
