@@ -3,7 +3,7 @@
     python -m pytest tests/test_agent.py -v        # no key, no network
 
 Each test scripts what the model "did" and asserts what the program did about it. Every way a run
-can end (answer, steps, cost, repeat) and both of our decisions (the approval gate and the repeat
+can end (answer, steps, cost, repeat, error) and both of our decisions (the approval gate and the repeat
 rule) are tested here, because a real model produces those cases only now and then, and each one
 costs money when it does. See plan.md, "Week 10: the agent", Proof.
 
@@ -378,6 +378,7 @@ async def test_the_error_trace_entry_keeps_the_cost_so_far():
 async def test_a_reply_with_a_broken_message_is_an_error_not_a_crash(message):
     reply = NS(choices=[NS(message=message)], usage=NS(cost=0.0001))
     r = await run("task", M, server.mcp, FakeLLM(reply, says("unused")))
-    assert r["stopped_by"] in ("error", "answer")
     if message is None:
         assert r["stopped_by"] == "error"
+    else:                                       # no tool_calls field: read as a reply with no tool call
+        assert r["stopped_by"] == "answer" and r["answer"].startswith("hi")

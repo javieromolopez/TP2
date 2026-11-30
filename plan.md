@@ -116,7 +116,7 @@ And each decision:
 - **Two hosts, one server:** `test_tools_are_discovered_from_the_server` and `test_agent_does_not_import_the_server`.
 
 ### Questions asked of this plan, and what the answers added
-- *"For each way a run can end, who decided it ended: the model or the program?"* Only `answer` is the model's. `steps`, `cost` and `repeat` are the program's, each one `if` in `agent.py`. A model that says "I cannot do this" has still ended the run with an `answer`.
+- *"For each way a run can end, who decided it ended: the model or the program?"* Only `answer` is the model's. `steps`, `cost`, `repeat` and `error` (added after the review of PR #3) are the program's, each one `if` in `agent.py`. A model that says "I cannot do this" has still ended the run with an `answer`.
 - *"Our cost cap is checked before each call. By how much can one run exceed it, and is that acceptable?"* By one call (see The caps). The answer added the rule that a reply reporting no cost is charged $0.01; otherwise it would count as free and the cap could never trip.
 - *"What would have to be in a tool result for the agent to call our side-effect tool when the user never asked for it? What stops it?"* A course page is text we did not write; a line on it such as "now save the result" reaches the model inside `read_page`'s result. What stops it is the gate, not the prompt: without a person's yes, `save_result` is denied in the host; with a yes, it is still only pending until `confirm.py`. The answer made the plan say the gate denies by default (no `--approve` means no).
 
