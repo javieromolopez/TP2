@@ -241,16 +241,24 @@ What we changed in the skill afterward: _to fill_
 
 ## Claude Code on December 6: the full task, and two things it showed
 
-`transcripts/tp2-claude-code.txt`: Claude Code (`orclaude minimax/minimax-m3`, non-interactive, only our course tools allowed) completed the task through our server:
+`transcripts/tp2-claude-code.txt`: Claude Code (`orclaude minimax/minimax-m3`, non-interactive, only our course tools pre-approved) completed the task through our server:
 - read `weeks/08/lab.md` with `read_page`;
 - wrote three questions, and all three were accepted by `check_question` on the first try;
 - graded the student's letters (A, C, B, given in the prompt in advance) with `grade_answer`: 2 of 3, with the quote for the miss;
 - tried `save_result`, which did not run.
 
-The questions, the quote check and the grading all happened live, in one server process. The session that ran it chose the student's letters; the transcript's header says so.
+The questions, the quote check and the grading all happened live, in one server process. The session that ran it chose the student's letters; the transcript's header says so. Both attempts are in the transcript, rendered from the raw stream with each result under its own call.
 
 **What it showed that our tests had not:**
-- **A non-interactive resume starts a new server.** The first attempt asked one question per turn, with `claude -p --resume` for each answer. Each resume started a new copy of `server.py`, so the q1 accepted in turn 1 was gone, and `grade_answer` refused it ("q1 was never accepted by check_question in this session"). The model said so plainly instead of inventing a grade. Our design keeps a session's questions in one process (spec, behavior 7). An interactive Claude Code session keeps that process, so this concerns only how the run was made.
-- **The hook failed on Windows, and blocked by accident.** Its command was `python "$CLAUDE_PROJECT_DIR/.claude/hooks/ask_before_save.py"`. In this session the variable expanded to nothing, so Python looked for `C:\.claude\hooks\ask_before_save.py`. It exited with code 2 ("file not found"), and code 2 is the one Claude Code treats as "block this tool". The save was stopped, and `pending.jsonl` was untouched, but by luck rather than by design. The command is now `python .claude/hooks/ask_before_save.py`, relative to the project folder where hooks run, with a test that it needs no shell variable (committed failing first). Spec, Claude Code host, amended December 6.
+- **A non-interactive resume starts a new server.** The first attempt (the transcript's appendix) asked one question per turn, with `claude -p --resume` for each answer. In turn 2, `grade_answer` refused q1 twice ("q1 was never accepted by check_question in this session"). When the model sent the same question to `check_question` again, it came back as `q1` with `attempts_left` 7: a fresh server. Our design keeps a session's questions in one process (spec, behavior 7). An interactive Claude Code session keeps that process, so this concerns only how the run was made.
+- **The model there was confidently wrong about its own actions.** It did not invent a grade. But it told the student "I retried check_question to confirm … and grade still rejects it", and it never called `grade_answer` after that last check. *(Corrected after the review of PR #8: an earlier version of this section said the model "said so plainly".)*
+- **The hook failed, and blocked by accident.** Its command line was `python "$CLAUDE_PROJECT_DIR/.claude/hooks/ask_before_save.py"`. Claude Code's own warning in the stream says Git Bash was not found, so it ran the hook in PowerShell. PowerShell read `$CLAUDE_PROJECT_DIR` as an unset variable, and Python looked for `C:\.claude\hooks\ask_before_save.py`. The save did not run: the end of the turn lists `save_result` among the denied tools, and `pending.jsonl` was untouched. But that was luck, not design. Python exits with code 2 when it cannot open a script, and code 2 is the one Claude Code treats as "block"; this is inferred, since the stream shows only the error text.
+  - The fix is the form the warning itself suggests: `"command": "python", "args": [".claude/hooks/ask_before_save.py"]`, so no shell parses it. Its test was committed failing first.
+  - The path is relative to the project folder, so Claude Code must start in the repository root, as `.mcp.json` already requires. Spec, Claude Code host, amended December 6.
 
-**Cost:** Claude Code's own estimates for the three runs were $0.160, $0.176 and $0.234. It reported the model as unrecognized, so it was guessing the price. The OpenRouter key's real usage for that UTC day was **$0.297**. That figure includes these runs and the second eval run ($0.0356), so these runs cost at most about **$0.26**.
+**Cost:** Claude Code's own estimates were:
+- $0.1596 for the first turn;
+- $0.3356 for the session after the second turn, a running total, so about $0.176 for that turn;
+- $0.2343 for the single-turn run.
+
+It reported the model as unrecognized, so it was guessing the price. The OpenRouter key's real usage for that UTC day was **$0.297**. That figure includes these runs and the second eval run ($0.0356), so these runs cost at most about **$0.26**.
