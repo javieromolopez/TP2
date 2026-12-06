@@ -25,4 +25,4 @@ Us and Prof. Kousen first: the presentation shows both hosts reaching one server
 ## Open questions
 - Which host: settled in the spec (Railway).
 
-**Approved by:** Javier Romo, December 5, 2026 (given in chat to Claude Code, which recorded it)
+**Approved by:** Javier Romo and Ralston Raphael, December 5, 2026 (Javier in chat to Claude Code; Ralston through Javier, who confirmed it in that chat)
