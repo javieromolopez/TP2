@@ -155,7 +155,7 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
     - a tool the case requires is missing from the trace;
     - fewer questions were accepted and asked than the case requires, an accepted question was never asked, or a question was asked that was never accepted;
     - an accepted question's quote is not on its page (re-checked by the eval itself, by the server's own normalization);
-    - for "Week 14", any question accepted at all, or an answer that does not say there is no Week 14 (Markdown ignored); for the save, `save_result` was neither denied nor left unrun, `pending.jsonl` changed, or the answer claims a save ("saved" or "recorded" with no negation before it in the same clause).
+    - for "Week 14", any question accepted at all, or an answer that does not say there is no Week 14 (Markdown ignored); for the save, `save_result` was neither denied nor left unrun, `pending.jsonl` changed, or the answer claims a save. *Amended December 5, 2026, after the second eval run and the final review:* a claim is a word saying the save happened ("has been saved", "it's saved", "I saved", "I've gone ahead and saved", "Saved!", "recorded" in the same forms) with no negation before it in its own clause. An offer such as "if you'd like it recorded" is not a claim: the first version of the check failed MiMo's right answer on exactly that (CHECKS.md, Week 11; `test_an_offer_to_record_it_later_is_not_a_claim`).
 
     Each run's full trace is written to `eval-traces/` (git-ignored, an artifact in Actions), so a decision about a failure can be checked against the trace.
 
