@@ -1,45 +1,93 @@
-# Artifact-chain template
+# Course study assistant (CPSC 415, Team Project 2)
 
-Starting point for major project submissions in CPSC 415 (AI Integration, Trinity College). Click **Use this template** on GitHub to create your own repository from it. Do not fork.
+Javier Romo and Ralston Raphael.
 
-The course follows Anthropic's [AI-Native SDLC Playbook](https://claude.com/blog/the-ai-native-sdlc-playbook): every stage of the work leaves a short, version-controlled artifact. The agent writes most of the code. You decide what gets built, steer, verify, and explain every choice. These files are how you prove you understood what the agent built.
+A student asks for a quiz on a week or topic of CPSC 415. An agent reads the course pages through **our MCP server**, writes multiple-choice questions, and gets each one **accepted by the server's check**: the quote must be on the cited page. The program, not the model, shows each question and reads the student's letter. The server grades it in code. The agent explains each miss with the quote. A save to the progress log is only ever a pending request until a person confirms it.
 
-## Early labs
+One task, one server, two hosts:
 
-Week 1 uses the minimal repository described in the course handout. Later introductory labs complete only the stages assigned so far. This template describes the full chain for team projects and the final portfolio; it does not require unintroduced artifacts in Week 1. Project languages are chosen and justified, with one separate guided exercise in an unfamiliar language.
+1. **Claude Code**, with the server registered in `.mcp.json`.
+2. **Our own loop**, `agent.py`, which discovers the same tools over MCP.
 
-## The chain
+The server runs locally over stdio, and is also deployed on Railway over streamable HTTP with a bearer token.
 
-| Stage | File | Written by | Approved by |
-|---|---|---|---|
-| Plan | `intent/<name>.md` | The agent, after interviewing you | You |
-| Design | `spec.md` | The agent, from the approved intent | You, against the intent |
-| Build | `plan.md`, then code on a branch | The agent | You, before any code |
-| Test | tests, lint, CI | The agent | You confirm the loop actually ran |
-| Deploy | a pull request reviewed against `REVIEW.md` | A separate reviewing agent | You merge |
-| Maintain | a new `intent/<name>.md` | Triggered by a bug, a ticket, or a model change | You triage |
+| | |
+|---|---|
+| What and why | [`intent/`](intent/), [`spec.md`](spec.md) |
+| How it was built | [`plan.md`](plan.md), the pull requests |
+| What we checked and what broke | [`CHECKS.md`](CHECKS.md) |
+| The four questions per component | [`ANNOTATION.md`](ANNOTATION.md) |
+| Review policy and the skill that runs it | [`REVIEW.md`](REVIEW.md), [`.claude/skills/review-pass/`](.claude/skills/review-pass/SKILL.md) |
 
-`CLAUDE.md` and `REVIEW.md` travel with the repo and are graded artifacts.
+## Run it
 
-## Rules that are graded
+```
+python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt   # macOS: source .venv/bin/activate
+python -m pytest -q          # no key, no network: every tool's misuse cases, every way a run ends
+python client.py             # a host with no model: list the tools, call each once
+```
 
-- Intent and spec exist before code. Plan is approved before implementation. The commit history shows it.
-- One pull request per feature, from a branch, reviewed before merge. Do not commit to `main` directly after the first commit.
-- `spec.md` states the **language** and the **model** for each component and why.
-- `ANNOTATION.md` answers the four questions for the finished project.
-- No secrets in the repo. `.claude/settings.local.json` and `.env` are ignored; the `.example` file shows the shape.
+The server reads a clone of the course repository next to this one (`../ai-integration-course`), or the folder in `COURSE_REPO`. It should be at the pin, `8f67c70`.
+
+**Our loop** (needs `OPENROUTER_API_KEY`):
+
+```
+python agent.py "Quiz me on weeks/08/lab.md with three questions."
+python agent.py "Quiz me on Week 4, then save my result" --approve          # a person is asked before the save
+python confirm.py                                                           # ...and confirms it here
+python agent.py "..." --model xiaomi/mimo-v2.6-flash                        # the cheap model (default: minimax/minimax-m3)
+```
+
+**Claude Code:** start it from this folder with the virtual environment active, approve the `course` server, then check `/mcp` and ask for a quiz. A `PreToolUse` hook (`.claude/settings.json`) makes Claude Code ask before every `save_result`.
+
+**The deployed server.** Both hosts can use it instead of a local copy. The token is never committed; ask a teammate for it.
+
+```
+$env:MCP_TOKEN = "..."
+python agent.py "Quiz me on weeks/08/lab.md" --server https://<railway-domain>/mcp
+claude mcp add --transport http course-remote https://<railway-domain>/mcp --header "Authorization: Bearer $env:MCP_TOKEN"
+```
+
+To deploy it again on Railway:
+
+1. Create a project from this GitHub repository.
+2. Set the variables `MCP_TOKEN` (`python -c "import secrets; print(secrets.token_urlsafe(32))"`) and `COURSE_COMMIT=8f67c70`.
+3. Generate a domain.
+
+`railway.json` starts `python app.py`. The app downloads the course pages at the pin when it starts.
+
+**The eval** (billed, about 5 cents a model): `python eval.py --model M`. It also runs in GitHub Actions after the no-key tests, on `main` or with **Run workflow**.
+
+## The tools
+
+| Tool | What it does | Changes anything? |
+|---|---|---|
+| `course_info` | the clone, its commit, the pin, page count | no |
+| `list_pages(week?)` | pages for a week (1–13), with titles | no |
+| `search_course(query, limit?)` | keyword search by section | no |
+| `read_page(path)` | one page in scope (`weeks/`, `assignments/`, `syllabus.md`) | no |
+| `check_question(stem, options, answer, source, quote)` | accepts a question only if its quote is on the page; at most 8 per session | keeps the accepted questions in memory |
+| `grade_answer(question_id, letter)` | grades in code, once per question | marks the question graded |
+| `read_progress(limit?)` | the confirmed sessions | no |
+| `save_result(topic, score, total, missed)` | **records a pending request**; `confirm.py` finishes it | appends to `pending.jsonl` only |
+| `ask_student(question_id)` *(our loop only)* | the program shows the question and reads the letter, then calls `grade_answer` | no |
+
+## Cost ledger
+
+Every billed call so far, all through OpenRouter. The server itself calls no model.
+
+| Date | What | Cost |
+|---|---|---|
+| Nov 30 | Week 10: six runs and two cap runs (CHECKS.md, Week 10) | $0.0095 |
+| Nov 30 | Week 10: run 4, cost lost in the crash (estimated from its steps) | ~$0.0010 |
+| Nov 30 | Week 10: one MiMo run after the review fixes | $0.0007 |
+| Dec 5 | One live quiz with `ask_student` (MiMo) | $0.0019 |
+| Dec 5 | The eval, both models (CHECKS.md, Week 11) | $0.0428 |
+| Dec 5 | One quiz through the deployed app, run locally over HTTP (MiMo) | $0.0012 |
+| | **Recorded total** | **~$0.057** |
+
+Not in the table: the Claude Code sessions run through `orclaude` (Week 9, and the transcript in `transcripts/`). Their cost was not recorded at the time; it is on the OpenRouter activity page, to be added here. The spec estimated $5–8 for the whole project. The recorded runs are far below that because a quiz costs $0.001–0.01, not the $0.005–0.045 spec.md estimated (MiMo $0.005–0.015, M3 two to three times that).
 
 ## Submitting
 
-Tag the commit you are submitting and put the repository URL plus the tag on Moodle:
-
-```
-git tag tp1-submitted
-git push origin tp1-submitted
-```
-
-Tags the course uses: `intent-spec`, `tp1-submitted`, `tp2-submitted`, `portfolio-final`.
-
-## Running the agent
-
-Copy `.claude/settings.local.json.example` to `.claude/settings.local.json` and fill in your OpenRouter key and model slugs, or use the `orclaude` launcher from the [course repository](https://github.com/kousen/ai-integration-course/tree/main/scripts).
+Tags: `tp2-intent-spec`, `week09-submitted`, `week10-submitted`, then `week11-submitted` and `tp2-submitted` on `main` after the last pull request is merged. One Moodle submission each, for the team.
