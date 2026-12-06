@@ -437,9 +437,17 @@ async def test_ask_student_with_nobody_at_the_keyboard_is_an_error():
 
 async def test_a_student_answer_that_is_not_a_to_d_is_not_graded():
     llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Hm."))
-    await run("Quiz me", M, server.mcp, llm, student=Student("Z"))
+    student = Student("Z", "Q", "X")
+    await run("Quiz me", M, server.mcp, llm, student=student)
+    assert len(student.shown) == 3                                             # asked again, three times in all
     assert tool_results(llm)[-1].startswith("ERROR")
     assert server.QUESTIONS["q1"].get("graded") is not True
+
+
+async def test_a_student_who_mistypes_is_asked_again_and_graded():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Good."))
+    await run("Quiz me", M, server.mcp, llm, student=Student("Z", "a"))
+    assert json.loads(tool_results(llm)[-1])["correct"] is True
 
 
 async def test_ask_student_needs_no_approval():
@@ -461,6 +469,22 @@ async def test_a_model_cannot_grade_a_question_itself():
 async def test_the_same_question_asked_twice_is_graded_once():
     llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK),
                   tool_call("ask_student", ASK, cost=0.0001), says("Done."))
-    r = await run("Quiz me", M, server.mcp, llm, student=Student("A", "B"))
+    student = Student("A")
+    r = await run("Quiz me", M, server.mcp, llm, student=student)
     assert tool_results(llm)[-1].startswith("ERROR") and "already graded" in tool_results(llm)[-1]
+    assert len(student.shown) == 1                                             # not shown a second time
     assert r["answer"].endswith("Graded by the server: 1 of 1 correct.")
+
+
+# ---- review of server/last-tools: lookups need no approval ----------------------------------------
+@pytest.mark.parametrize("name, args", [("course_info", {}), ("list_pages", {"week": 8}),
+                                        ("search_course", {"query": "schema"}), ("read_progress", {})])
+async def test_tools_that_only_read_run_without_a_person(name, args):
+    asked = []
+    llm = FakeLLM(tool_call(name, args), says("Done."))
+    await run("Look something up", M, server.mcp, llm, approve=lambda n, a: asked.append(n) or False)
+    assert asked == [] and not tool_results(llm)[0].startswith(("DENIED", "ERROR"))
+
+
+def test_the_system_prompt_names_the_lookup_tools():
+    assert "list_pages" in agent.SYSTEM and "search_course" in agent.SYSTEM

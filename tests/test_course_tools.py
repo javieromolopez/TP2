@@ -97,7 +97,9 @@ async def test_search_is_case_insensitive_and_respects_the_limit(week4):
 async def test_search_with_no_match_is_a_normal_result():
     r = await call("search_course", {"query": "blockchain"})
     assert not r.is_error
-    assert body(r) == {"results": [], "note": "no page mentions blockchain"}
+    b = body(r)
+    assert (b["results"], b["note"]) == ([], "no page mentions blockchain")
+    assert "pinned" in b["warning"]                         # behavior 1: the fixture is off the pin
 
 
 @pytest.mark.parametrize("args", [{"query": "x"}, {"query": "y" * 201}, {"query": "tool", "limit": 0},
@@ -165,3 +167,25 @@ async def test_read_progress_rejects_a_limit_out_of_range(limit):
 async def test_read_progress_writes_nothing(progress, pending):
     await call("read_progress", {})
     assert not progress.exists() and not pending.exists()
+
+
+# ---- review of server/last-tools: a link must land on a page in scope (behavior 2) ----------------
+def link(at, target):
+    try:
+        at.symlink_to(target)
+    except (OSError, NotImplementedError):
+        pytest.skip("this machine cannot create symbolic links without extra privilege")
+
+
+async def test_a_linked_syllabus_that_points_outside_the_course_is_not_listed(course, tmp_path):
+    (course / "syllabus.md").unlink()
+    link(course / "syllabus.md", tmp_path / "secret.md")
+    paths = [p["path"] for p in body(await call("list_pages", {}))["pages"]]
+    assert "syllabus.md" not in paths
+    assert body(await call("search_course", {"query": "TOP-SECRET-VALUE"}))["results"] == []
+
+
+async def test_a_linked_page_that_points_to_a_file_out_of_scope_is_refused(course):
+    link(course / "weeks" / "08" / "x.md", course / "weeks" / "08" / "notes.txt")
+    assert "weeks/08/x.md" not in [p["path"] for p in body(await call("list_pages", {"week": 8}))["pages"]]
+    assert (await call("read_page", {"path": "weeks/08/x.md"})).is_error
