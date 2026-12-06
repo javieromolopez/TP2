@@ -488,3 +488,16 @@ async def test_tools_that_only_read_run_without_a_person(name, args):
 
 def test_the_system_prompt_names_the_lookup_tools():
     assert "list_pages" in agent.SYSTEM and "search_course" in agent.SYSTEM
+
+
+# ---- the deployed server: the token goes with every request (intent/deployment.md) ---------------
+def test_a_url_with_no_token_is_passed_as_it_is(monkeypatch):
+    monkeypatch.delenv("MCP_TOKEN", raising=False)
+    assert agent.server_target("https://course.example/mcp") == "https://course.example/mcp"
+
+
+def test_a_url_with_a_token_gets_a_transport_that_sends_it(monkeypatch):
+    monkeypatch.setenv("MCP_TOKEN", "t0ken")
+    target = agent.server_target("https://course.example/mcp")
+    assert not isinstance(target, str)                       # a transport carrying the header, not the bare URL
+    assert agent.bearer_headers() == {"Authorization": "Bearer t0ken"}
