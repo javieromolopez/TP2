@@ -490,6 +490,19 @@ def test_the_system_prompt_names_the_lookup_tools():
     assert "list_pages" in agent.SYSTEM and "search_course" in agent.SYSTEM
 
 
+# ---- the deployed server: the token goes with every request (intent/deployment.md) ---------------
+def test_a_url_with_no_token_is_passed_as_it_is(monkeypatch):
+    monkeypatch.delenv("MCP_TOKEN", raising=False)
+    assert agent.server_target("https://course.example/mcp") == "https://course.example/mcp"
+
+
+def test_a_url_with_a_token_gets_a_transport_that_sends_it(monkeypatch):
+    monkeypatch.setenv("MCP_TOKEN", "t0ken")
+    target = agent.server_target("https://course.example/mcp")
+    assert not isinstance(target, str)                       # a transport carrying the header, not the bare URL
+    assert agent.bearer_headers() == {"Authorization": "Bearer t0ken"}
+
+
 # ---- second review of server/last-tools: the keyboard path uses the same three tries --------------
 async def test_a_student_at_the_keyboard_gets_three_tries_then_the_question_is_left_ungraded(monkeypatch, capsys):
     answers = iter(["x", "maybe", "7"])

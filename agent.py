@@ -237,10 +237,41 @@ def keyboard_student(question: str) -> str:
     return input("Your answer (A, B, C or D): ")
 
 
+def bearer_headers() -> dict:
+    """The deployed server's token (intent/deployment.md), from this host's environment, if set."""
+    token = os.environ.get("MCP_TOKEN")
+    return {"Authorization": f"Bearer {token}"} if token else {}
+
+
+def refused(e: BaseException) -> bool:
+    """True if the server answered with a protocol error, which is how a 401 reaches the client.
+    Errors raised inside the client arrive wrapped in groups, so look through them."""
+    from mcp import MCPError
+    inner = getattr(e, "exceptions", None)
+    return any(refused(x) for x in inner) if inner else isinstance(e, MCPError)
+
+
+def token_refused(url: str) -> bool:
+    """Ask the server once, directly, whether it refuses our token: a 500 also arrives as a protocol
+    error, and only a 401 means MCP_TOKEN is missing or wrong."""
+    import httpx2
+    try:
+        r = httpx2.post(url, headers={**bearer_headers(), "accept": "application/json, text/event-stream"},
+                        json={"jsonrpc": "2.0", "id": 0, "method": "tools/list"}, timeout=15)
+    except Exception:
+        return False
+    return r.status_code == 401
+
+
 def server_target(server: str | None):
-    """A URL as it is, or stdio parameters that start server.py. The API key is the host's: not passed on."""
+    """A URL (with MCP_TOKEN sent as a bearer token when it is set), or stdio parameters that start
+    server.py. The API key is the host's: never passed on to either."""
     if server and server.startswith("http"):
-        return server
+        if not bearer_headers():
+            return server
+        import httpx2
+        from mcp.client.streamable_http import streamable_http_client
+        return streamable_http_client(server, http_client=httpx2.AsyncClient(headers=bearer_headers(), timeout=30))
     path = pathlib.Path(server) if server else HERE / "server.py"
     return StdioServerParameters(command=sys.executable, args=[path.name], cwd=str(path.resolve().parent),
                                  env={k: v for k, v in os.environ.items() if k != "OPENROUTER_API_KEY"})
@@ -263,6 +294,12 @@ if __name__ == "__main__":
     p.add_argument("--max-cost", type=float, default=0.05, help="dollars")
     a = p.parse_args()
     utf8_console()
-    r = asyncio.run(run(a.task, a.model, server_target(a.server), max_steps=a.max_steps, max_cost=a.max_cost,
-                        approve=ask_person if a.approve else None, student=keyboard_student))
+    try:
+        r = asyncio.run(run(a.task, a.model, server_target(a.server), max_steps=a.max_steps, max_cost=a.max_cost,
+                            approve=ask_person if a.approve else None, student=keyboard_student))
+    except Exception as e:
+        if a.server and a.server.startswith("http") and refused(e) and token_refused(a.server):
+            sys.exit(f"{a.server} answered 401: MCP_TOKEN is missing or wrong. Set it to the value the "
+                     "server was started with.")
+        raise
     print(f"\n{r['answer']}\n\nstopped_by={r['stopped_by']}  steps={r['steps']}  cost=${r['cost']:.6f}  [{a.model}]")
