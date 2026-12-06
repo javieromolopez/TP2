@@ -146,7 +146,7 @@ Implements what spec.md still lists as not built (the five other server tools, `
 | `.github/workflows/eval.yml` | No-key tests on every pull request; the billed eval after them, on `main` and by hand with a model name. Checks out the course repository at the pin for `COURSE_REPO`. |
 | `.claude/skills/review-pass/SKILL.md` | The skill (below). |
 | `tests/test_app.py`, `app.py`, `railway.json` | The token gate tested first, then the app; Railway starts `python app.py`. |
-| `CHECKS.md`, `README.md`, `ANNOTATION.md`, `transcripts/`, `presentation/` | The record, the cost ledger, the four questions per component, a full quiz in Claude Code, and the slides. |
+| `CHECKS.md`, `README.md`, `ANNOTATION.md`, `transcripts/`, `slides/`, `PRESENTATION.md` | The record, the cost ledger, the four questions per component, a full quiz in Claude Code, and the slides. |
 
 ### Week 11: the eval
 Each case runs with no `--approve`, the agent's 20-step cap, a one-cent cost cap and a scripted student who answers `A`.

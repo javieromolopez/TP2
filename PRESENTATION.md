@@ -1,0 +1,70 @@
+# TP2 presentation plan
+
+Monday December 7, 1:30 PM, MC-225. Ten minutes, then five minutes of questions. The order is drawn when class starts.
+
+The assignment asks for four things:
+1. the task running live in Claude Code **and** in our own loop (localhost is fine);
+2. one artifact from the chain;
+3. one thing that failed or that we took out;
+4. the cost ledger.
+
+The deck is `slides/index.html`: open it in a browser, press **F** for full screen. → or a click goes to the next slide or the next click on it, ← goes back, **N** shows the speaker notes, and **A** on a demo slide skips its backup slide.
+
+Our audience is CS students. Say "the server checks the quote is really on the page" before you say "MCP" or "schema".
+
+R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 15") and at the top of the speaker notes (**N**).
+
+## Before class (Monday morning)
+
+- [ ] `git pull` on both laptops; `python -m pytest -q` passes (no key needed).
+- [ ] The course clone is at the pin: `git -C ../ai-integration-course log -1 --format=%h` prints `8f67c70`.
+- [ ] **Terminal 1 (R): Claude Code.**
+  - Start it in the TP2 folder with the virtual environment active.
+  - Approve the `course` server; `/mcp` shows it connected.
+  - Do one practice quiz, then `/clear`.
+- [ ] **Terminal 2 (J): our loop.**
+  - Activate the venv and set `OPENROUTER_API_KEY`.
+  - Run one practice quiz with `--model xiaomi/mimo-v2.6-flash`. It takes about 30 seconds and costs about $0.002.
+- [ ] If the server is deployed: **restart the Railway service** (the eight-question limit is shared by every quiz until a restart; spec, Deployed server, Known limits), then set `MCP_TOKEN` in terminal 2 and run one `--server https://<railway-domain>/mcp` quiz. Restart it again right before class.
+- [ ] Zoom both terminals so the back row can read them, around 20 pt.
+- [ ] `slides/index.html` open in full screen on the projector laptop. The backup slides are already in the deck.
+- [ ] The peer notes form open in a tab.
+
+## Timeline
+
+| Time | Who | Slide | What |
+|---|---|---|---|
+| 0:00 | R | 1–2 | What we built and the one idea (40 s) |
+| 0:40 | R | 3 | One quiz, three steps (40 s) |
+| 1:20 | R | 4 | One server, two hosts (50 s) |
+| 2:10 | R | 5 (6) | **Live: Claude Code** (1 min 45 s) |
+| 3:55 | J | 7 (8) | **Live: our loop** (1 min 45 s) |
+| 5:40 | J | 9 | The save has three gates (35 s) |
+| 6:15 | J | 10–11 | **The artifact: the eval**, and whose fault each FAIL was (1 min 30 s) |
+| 7:45 | J | 12 | **What failed:** the model gave away the key (50 s) |
+| 8:35 | J | 13 | What the reviews caught (30 s; cut first) |
+| 9:05 | J | 14 | **The cost ledger** (30 s) |
+| 9:35 | R | 15 | Close, questions (15 s) |
+
+Ralston talks for the first four minutes and the last fifteen seconds; Javier for the middle. Hand-offs:
+- R → J: "Same server, same task. Javier will run it in our own loop."
+- J → R: "Ralston, to close."
+
+## What each of us must be able to answer (the Defense asks the same)
+
+- Why a server and not just functions in our loop? Two hosts need the same tools; Claude Code can't import our Python.
+- What does the server decide, and what does the model decide? (Slide 3, and spec.md behaviors 6, 9 and 17.)
+- Why can't the model save anything on its own? (Slide 9: three gates.)
+- What would turn the eval red? A model that writes questions whose quotes aren't on the page; a tool that stops returning what the checks read; a check that's wrong, like the "recorded" one.
+- Why is `review-pass` a skill, not a tool or a line in `CLAUDE.md`? (CHECKS.md, Week 11.)
+- Why Railway, not Vercel? One process that stays up keeps the accepted questions in memory and can write the pending file.
+- What does the deployed server not do? Saves through it stay pending on a disk that is replaced on every deploy.
+
+## Still to do before Monday
+
+- [x] ~~Record the Claude Code transcript~~ Done December 6 (`transcripts/tp2-claude-code.txt`), and its real lines are on backup slide 6. Still worth one interactive practice quiz in Claude Code before class.
+- [ ] `ANNOTATION.md`: both of us able to explain every answer without notes (the Defense asks about it); rewrite what we can't.
+- [ ] Ralston: the three skill trials in CHECKS.md, Week 11.
+- [ ] Add the repository secret, then record one green and one red Actions run in CHECKS.md.
+- [x] ~~The `orclaude` cost in the README ledger~~ Done for December 6; the Week 9 session's cost was never recorded.
+- [ ] Deploy to Railway and put the domain in README.md.
