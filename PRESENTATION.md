@@ -12,7 +12,7 @@ The deck is `slides/index.html`: open it in a browser, press **F** for full scre
 
 Our audience is CS students. Say "the server checks the quote is really on the page" before you say "MCP" or "schema".
 
-R = Ralston, J = Javier.
+R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 15") and at the top of the speaker notes (**N**).
 
 ## Before class (Monday morning)
 
