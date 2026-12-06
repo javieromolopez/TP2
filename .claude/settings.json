@@ -1,0 +1,12 @@
+{
+  "hooks": {
+    "PreToolUse": [
+      {
+        "matcher": "mcp__course(-remote)?__save_result",
+        "hooks": [
+          {"type": "command", "command": "python \"$CLAUDE_PROJECT_DIR/.claude/hooks/ask_before_save.py\""}
+        ]
+      }
+    ]
+  }
+}

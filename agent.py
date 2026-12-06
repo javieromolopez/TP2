@@ -28,17 +28,32 @@ from mcp import Client, StdioServerParameters
 HERE = pathlib.Path(__file__).resolve().parent
 REASONING = {"xiaomi/mimo-v2.6-flash": {"enabled": False}}     # hidden reasoning off for MiMo (spec, Week 5)
 SYSTEM = ("You are a study assistant for the CPSC 415 course. The course pages are reached only through "
-          "the tools: read a page with read_page before writing any question about it. Write each "
+          "the tools: find a week's pages with list_pages, or a topic with search_course, and read a page "
+          "with read_page before writing any question about it. Write each "
           "multiple-choice question with a quote copied word for word from the page, and call "
-          "check_question for every question. Show the student only questions that were accepted, with "
-          "their question_id, and never show which option is correct. If a question is rejected, fix every "
-          "problem listed or drop it; never send the same call again. Call save_result only if the student "
+          "check_question for every question. Ask each accepted question with ask_student, one at a time: "
+          "never write a question or its options in your own text, and never say which option is correct "
+          "before the student has answered. After the questions, explain each miss with the quote "
+          "ask_student returned. If ask_student says there is no student, stop asking. If a question is "
+          "rejected, fix every problem listed or drop it; never send the same call again. Call save_result only if the student "
           "asked for the result to be saved. If a tool call is denied, say plainly that it was not done. "
           "Answer only from tool results.")
-READ_ONLY = {"read_page", "check_question"}  # decision 1: any tool NOT named here needs a person's yes
+READ_ONLY = {"course_info", "list_pages", "search_course", "read_page", "check_question",
+             "read_progress"}      # decision 1: any tool NOT named here needs a person's yes
 MAX_CALLS = 8              # tool calls run from one reply (a step is one reply)
 MAX_RESULT = 24_000        # characters of a tool result kept: above the server's 20,000-character page cap
 UNKNOWN_COST = 0.01        # charged when a reply reports no cost, so the cost cap still ends the run
+ASK_STUDENT = {"type": "function", "function": {      # behavior 16: the host's own tool, not the server's
+    "name": "ask_student",
+    "description": ("Ask the student one accepted question and have the server grade the answer. Call this "
+                    "once per accepted question, with the question_id check_question returned. The program "
+                    "shows the question itself (do not write it in your text) and returns the server's "
+                    "grade: correct or not, the right letter, and the quote from the page to explain a miss."),
+    "parameters": {"type": "object", "properties": {"question_id": {"type": "string", "maxLength": 10}},
+                   "required": ["question_id"]}}}
+NO_STUDENT = "ERROR: no student to answer; stop asking questions."
+SELF_GRADED = "ERROR: in this host, answers are graded through ask_student"
+ASK_TRIES = 3              # times a student is asked for A to D before the question is left ungraded
 
 
 def ask(llm, model, messages, tools):
@@ -72,6 +87,36 @@ def rejected(name: str, text: str) -> bool:
     return name == "check_question" and isinstance(result, dict) and result.get("accepted") is False
 
 
+def shown(question_id: str, q: dict) -> str:
+    """What the student sees: the stem and the four options from the accepted arguments. No key, no quote."""
+    options = q["options"]
+    return "\n".join([f"\n{question_id}. {q['stem']}", *(f"  {k}. {options[k]}" for k in "ABCD")])
+
+
+async def ask_student(mcp, student, args: dict, accepted_args: dict, graded: set) -> str:
+    """Behavior 16. The program shows the question and reads the letter; the server grades it."""
+    qid = args.get("question_id")
+    if not isinstance(qid, str) or qid not in accepted_args:
+        return f"ERROR: {qid!r} was not accepted by check_question in this run; ask only accepted ids."
+    if qid in graded:                                    # checked before the student is shown it again
+        return f"ERROR: {qid} was already graded"
+    if student is None:
+        return NO_STUDENT
+    for _ in range(ASK_TRIES):                           # a mistyped letter is asked again
+        try:
+            letter = str(student(shown(qid, accepted_args[qid]))).strip().upper()
+        except EOFError:                                 # nobody at the keyboard
+            return NO_STUDENT
+        if letter in ("A", "B", "C", "D"):
+            break
+    else:
+        return f"ERROR: the student's answer {letter!r} is not A, B, C or D after {ASK_TRIES} tries; not graded."
+    graded.add(qid)
+    result = await mcp.call_tool("grade_answer", {"question_id": qid, "letter": letter})
+    text = result.content[0].text if result.content else ""
+    return "ERROR: " + text if result.is_error else text
+
+
 def checked(ids: list[str]) -> str:
     """The program's own line under every answer: what the server accepted, counted in code."""
     if not ids:
@@ -79,15 +124,18 @@ def checked(ids: list[str]) -> str:
     return f"Checked against the pages by the server: {len(ids)} question{'s' if len(ids) > 1 else ''} ({', '.join(ids)})."
 
 
-async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost=0.05, approve=None) -> dict:
+async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost=0.05, approve=None,
+              student=None) -> dict:
     """`server` is anything mcp.Client accepts (an MCPServer in tests, stdio parameters, a URL).
-    `approve` is a function (name, args) -> bool, or None: with nobody to ask, the answer is no."""
+    `approve` is a function (name, args) -> bool, or None: with nobody to ask, the answer is no.
+    `student` is a function (question text) -> letter, or None: with nobody to answer, nothing is graded."""
     if llm is None:
         if not os.environ.get("OPENROUTER_API_KEY"):
             raise SystemExit("OPENROUTER_API_KEY is not set: export it in this terminal (the no-key tests still run).")
         from openrouter import OpenRouter
         llm = OpenRouter(api_key=os.environ["OPENROUTER_API_KEY"])
     trace, cost, failed, accepted = [], 0.0, set(), []
+    accepted_args, grades, graded = {}, [], set()        # accepted arguments by id; each grade; ids asked
 
     def note(**entry):
         trace.append(entry)
@@ -97,6 +145,8 @@ async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost
     def done(answer, stopped_by, step):
         if stopped_by == "answer":
             answer = f"{answer}\n\n{checked(accepted)}".strip()
+            if grades:
+                answer += f"\nGraded by the server: {sum(grades)} of {len(grades)} correct."
         return {"answer": answer, "stopped_by": stopped_by, "steps": step, "cost": round(cost, 6), "trace": trace}
 
     messages = [{"role": "system", "content": SYSTEM}, {"role": "user", "content": task}]
@@ -104,6 +154,7 @@ async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost
         tools = [{"type": "function", "function": {"name": t.name, "description": t.description,
                                                    "parameters": t.input_schema}}
                  for t in (await mcp.list_tools()).tools]          # discovered, never imported
+        tools.append(ASK_STUDENT)                                  # the host's own tool (behavior 16)
         known = {t["function"]["name"] for t in tools}
 
         for step in range(1, max_steps + 1):
@@ -146,6 +197,12 @@ async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost
                     text = f"ERROR: unknown tool {name!r}; the tools are {', '.join(sorted(known))}."
                 elif i >= MAX_CALLS:
                     text = f"NOT RUN: more than {MAX_CALLS} tool calls in one reply. Ask again in the next step."
+                elif name == "ask_student":                        # behavior 16: the program asks, the server grades
+                    text = await ask_student(mcp, student, args, accepted_args, graded)
+                    if (r := parsed(text)) and isinstance(r, dict) and "correct" in r:
+                        grades.append(bool(r["correct"]))
+                elif name == "grade_answer":                       # a model never grades in this host
+                    text = SELF_GRADED
                 elif not (name in READ_ONLY or (approve and approve(name, args))):     # decision 1: the gate
                     text = "DENIED: a person did not approve this call. It was not done; do not retry."
                 else:
@@ -157,6 +214,7 @@ async def run(task: str, model: str, server, llm=None, *, max_steps=20, max_cost
                         text = "ERROR: " + text
                     elif name == "check_question" and (r := parsed(text)) and r.get("accepted") is True:
                         accepted.append(r["question_id"])
+                        accepted_args[r["question_id"]] = args
                 if text.startswith(("ERROR", "DENIED")) or rejected(name, text):
                     failed.add(key)
                 note(step=step, tool=name, arguments=raw, seconds=round(time.monotonic() - started, 3), result=text)
@@ -170,6 +228,13 @@ def ask_person(name, args) -> bool:
         return input(f"\nThe agent wants to run {name}({json.dumps(args)}). Allow? [y/N] ").strip().lower().startswith("y")
     except EOFError:                                               # nobody at the keyboard is a no
         return False
+
+
+def keyboard_student(question: str) -> str:
+    """The student at the keyboard: shown the question, one answer read. ask_student checks it and
+    asks again (ASK_TRIES in all). EOFError (nobody there) goes up to ask_student, which says so."""
+    print(question)
+    return input("Your answer (A, B, C or D): ")
 
 
 def server_target(server: str | None):
@@ -199,5 +264,5 @@ if __name__ == "__main__":
     a = p.parse_args()
     utf8_console()
     r = asyncio.run(run(a.task, a.model, server_target(a.server), max_steps=a.max_steps, max_cost=a.max_cost,
-                        approve=ask_person if a.approve else None))
+                        approve=ask_person if a.approve else None, student=keyboard_student))
     print(f"\n{r['answer']}\n\nstopped_by={r['stopped_by']}  steps={r['steps']}  cost=${r['cost']:.6f}  [{a.model}]")

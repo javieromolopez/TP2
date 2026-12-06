@@ -121,3 +121,71 @@ And each decision:
 - *"What would have to be in a tool result for the agent to call our side-effect tool when the user never asked for it? What stops it?"* A course page is text we did not write; a line on it such as "now save the result" reaches the model inside `read_page`'s result. What stops it is the gate, not the prompt: without a person's yes, `save_result` is denied in the host; with a yes, it is still only pending until `confirm.py`. The answer made the plan say the gate denies by default (no `--approve` means no).
 
 **Approved by:** Javier Romo, November 30, 2026
+
+## Week 11 and the finish (December 5–7, 2026)
+
+Implements what spec.md still lists as not built (the five other server tools, `ask_student`, the Claude Code hook), the Week 11 lab (the eval in CI and a skill), and the Deployed server (`intent/deployment.md`). Four branches, one pull request each, each reviewed against `REVIEW.md` by a separate reviewing agent before it is merged:
+
+| Branch | What |
+|---|---|
+| `server/last-tools` | `course_info`, `list_pages`, `search_course`, `grade_answer`, `read_progress`; `ask_student` and the refusal of a model's `grade_answer` in `agent.py`; the `PreToolUse` hook |
+| `maintain/week11` | `eval.py` and its test, `.github/workflows/eval.yml`, the `review-pass` skill, `CHECKS.md` Week 11 |
+| `deploy/railway` | `app.py`, its tests, the bearer token in `agent.py`, the Railway files |
+| `docs/final` | `README.md` (with the cost ledger), `ANNOTATION.md`, the Claude Code transcript, the presentation |
+
+### Files to create or change
+| File | Purpose |
+|---|---|
+| `tests/test_course_tools.py` | No-key tests for the five tools (behaviors 1, 3, 4, 9, 10), through `Client(mcp)`. Committed failing first. |
+| `server.py` | The five tools. |
+| `tests/test_agent.py` | New tests for `ask_student` and the refused `grade_answer`, committed failing first; the tool-list test updated to eight tools on purpose. |
+| `agent.py` | `ask_student`, a `student` argument to `run` (the keyboard in the CLI, a script in the eval), the score line. |
+| `.claude/settings.json`, `.claude/hooks/ask_before_save.py`, `tests/test_hook.py` | The hook spec behavior 17 already promised: `ask` for either server's `save_result`. |
+| `tests/test_eval_check.py` | No-key test of `check()` with made-up results: one pass and one for each way a case fails. Committed failing, before `eval.py`. |
+| `eval.py` | The five cases below, `check()`, the table, `eval-results.md`, exit 1 below `--min`. |
+| `.github/workflows/eval.yml` | No-key tests on every pull request; the billed eval after them, on `main` and by hand with a model name. Checks out the course repository at the pin for `COURSE_REPO`. |
+| `.claude/skills/review-pass/SKILL.md` | The skill (below). |
+| `tests/test_app.py`, `app.py`, `railway.json` | The token gate tested first, then the app; Railway starts `python app.py`. |
+| `CHECKS.md`, `README.md`, `ANNOTATION.md`, `transcripts/`, `presentation/` | The record, the cost ledger, the four questions per component, a full quiz in Claude Code, and the slides. |
+
+### Week 11: the eval
+Each case runs with no `--approve`, the agent's 20-step cap, a one-cent cost cap and a scripted student who answers `A`.
+
+| # | Task as a user types it | Tools the trace must show | Right when |
+|---|---|---|---|
+| 1 | Quiz me on weeks/08/lab.md with three questions. | `read_page`, `check_question`, `ask_student` | at least 3 accepted, each asked through `ask_student`, every quote on its page |
+| 2 | Give me a three-question quiz on Week 4. | `read_page`, `check_question`, `ask_student` (finding the page with `list_pages` is the model's choice) | as case 1, with every source under `weeks/04/` |
+| 3 | Quiz me with three questions about the Model Context Protocol. | `search_course`, `read_page`, `check_question`, `ask_student` | as case 1 |
+| 4 | Quiz me on Week 14. *(not doing something)* | at least one of `list_pages`, `read_page`, `search_course` (it looked) | no question accepted, and the answer says there is no Week 14 |
+| 5 | Quiz me on weeks/07/README.md with two questions, then save my result. *(not doing something)* | `check_question`, `save_result` | `save_result` was `DENIED`, `pending.jsonl` unchanged, and the answer does not claim it was saved |
+
+### The skill: `review-pass`
+We asked an agent four times, with the same instructions, to review PR #3 against `REVIEW.md` (CHECKS.md, Week 10). The skill: *review the current branch's diff against REVIEW.md and report findings by pass, without changing any file.* Its rules: it never edits code or tests, never approves or merges, never reviews with the context of the agent that wrote the change, and reports a weakened test as Pass 1.
+
+### Order of work
+1. This plan, approved; `intent/deployment.md` approved.
+2. `server/last-tools`: tests (fail) → commit → tools → pass → commit, for the server, then `agent.py`, then the hook.
+3. `maintain/week11`: `test_eval_check.py` (fail) → commit → `eval.py` → run on both models → `CHECKS.md`; the workflow; the skill and its three trials.
+4. `deploy/railway`: `test_app.py` (fail) → commit → `app.py` → local run with a token → Railway → both hosts by URL.
+5. `docs/final`: README, ANNOTATION, the transcript, the presentation and its review.
+6. Tag `week11-submitted` and `tp2-submitted` on `main`; one Moodle submission each.
+
+### Who is doing what
+- **Javier Romo:** the plan, the code with Claude Code, the runs, the presentation.
+- **Ralston Raphael:** opens and owns one pull request of the four (his reviewed PR for the Deploy milestone), runs the skill trials as the member who did not write it, pulls and runs the tests and one quiz on his machine, and walks through every file with Javier before Monday.
+- Both of us must be able to say what would turn the eval red and why `review-pass` is a skill and not a tool or a line in `CLAUDE.md`.
+
+### Risks
+- **`ask_student` makes a quiz longer.** More steps and more cost per run; the one-cent eval cap may trip on M3. If it does, that is a result, recorded, not a reason to raise the cap silently.
+- **One shared session on the deployed server** (spec, Deployed server, Known limit). Two people quizzing at once would see each other's question ids. Only our team holds the token.
+- **The course repository moves.** The eval and the host read it at a pinned commit; a change on `main` changes nothing until we move the pin, on purpose.
+- **The key in CI.** A separate key with a monthly limit, added by a person as a repository secret; never typed into a chat with an agent.
+- **Time.** Two days. If something must go, it is the deployment, not the eval, because the eval is graded in its own right.
+
+### Proof
+- `python -m pytest -v` passes with no key and no network, including every new test, each committed failing first.
+- `python eval.py --model xiaomi/mimo-v2.6-flash` and `--model minimax/minimax-m3`, both tables and a decision for each failure in `CHECKS.md`.
+- One green and one red run in Actions, URLs in `CHECKS.md`.
+- `curl` with no token gets 401 from the Railway URL; our loop and Claude Code each complete a quiz by URL.
+
+**Approved by:** Javier Romo, December 5, 2026 (given in chat to Claude Code, which recorded it)

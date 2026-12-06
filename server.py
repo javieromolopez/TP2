@@ -97,9 +97,18 @@ def resolve_page(root: Path, path: str) -> Path:
             or not (parts[0] in ("weeks", "assignments") and len(parts) > 1 or p == "syllabus.md")):
         raise ToolError(f"{path!r}: {OUT_OF_SCOPE}")
     full = (root / p).resolve()
-    if not full.is_relative_to(root.resolve()):
+    if not lands_in_scope(root, full):
         raise ToolError(f"{path!r}: {OUT_OF_SCOPE}")
     return full
+
+
+def lands_in_scope(root: Path, full: Path) -> bool:
+    """Where a path really points, links followed, must itself be a page in scope (behavior 2):
+    a .md file under weeks/ or assignments/, or syllabus.md, inside COURSE_REPO."""
+    base = root.resolve()
+    full = full.resolve()
+    return full.suffix == ".md" and (full == base / "syllabus.md" or full.is_relative_to(base / "weeks")
+                                     or full.is_relative_to(base / "assignments"))
 
 
 def page_title(text: str, fallback: str) -> str:
@@ -107,6 +116,92 @@ def page_title(text: str, fallback: str) -> str:
         if line.startswith("# "):
             return line[2:].strip()
     return fallback
+
+
+def pages_in_scope(root: Path) -> list[str]:
+    """Every page the scope rule allows, as relative paths, sorted: syllabus.md, weeks/, assignments/."""
+    syllabus = root / "syllabus.md"
+    found = ["syllabus.md"] if syllabus.is_file() and lands_in_scope(root, syllabus) else []
+    for folder in ("weeks", "assignments"):
+        for f in (root / folder).rglob("*.md") if (root / folder).is_dir() else []:
+            if f.is_file() and lands_in_scope(root, f):
+                found.append(f.relative_to(root).as_posix())
+    return sorted(found)
+
+
+def read_text(root: Path, path: str) -> str:
+    return (root / path).read_text(encoding="utf-8", errors="replace")
+
+
+@mcp.tool()
+def course_info() -> dict[str, Any]:
+    """Which copy of the course the server reads: its folder, its commit, the pinned commit, whether
+    they match, and how many pages are in scope. Call this when a student asks what the quiz is
+    based on, or when a tool result carries a warning about the pin."""
+    root = require_root()
+    commit = current_commit(root)
+    pinned = os.environ.get("COURSE_COMMIT") or PINNED
+    return {"repo": str(root), "commit": commit, "pinned": pinned,
+            "matches_pin": commit.startswith(pinned[:7]), "pages": len(pages_in_scope(root))}
+
+
+@mcp.tool()
+def list_pages(week: Annotated[int | None, Field(ge=1, le=13, description=(
+        "A week of the course, 1 to 13. Leave it out to list every page"))] = None) -> dict[str, Any]:
+    """List the course pages that can be read, with their titles. Call this to find the page for a
+    week (for example week 8 lists the files under weeks/08/) before reading it. The course has
+    weeks 1 to 13; a week outside that range does not exist."""
+    root = require_root()
+    paths = pages_in_scope(root)
+    if week is not None:
+        paths = [p for p in paths if p.startswith(f"weeks/{week:02d}/")]
+    pages = [{"path": p, "title": page_title(read_text(root, p), p)} for p in paths]
+    result: dict[str, Any] = {"pages": pages, **provenance(root)}
+    if not pages:
+        result["note"] = f"there are no pages for week {week}" if week else "there are no course pages"
+    return result
+
+
+WORD = re.compile(r"[a-z0-9]+")
+
+
+def sections(text: str) -> list[tuple[str, str]]:
+    """A page split at its ## headings: (heading, body). Text before the first ## goes under the title."""
+    heading, body, out = page_title(text, ""), [], []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            out.append((heading, "\n".join(body)))
+            heading, body = line[3:].strip(), []
+        else:
+            body.append(line)
+    out.append((heading, "\n".join(body)))
+    return out
+
+
+@mcp.tool()
+def search_course(
+        query: Annotated[str, Field(min_length=2, max_length=200, description="Words to look for")],
+        limit: Annotated[int, Field(ge=1, le=10, description="How many sections to return")] = 5,
+) -> dict[str, Any]:
+    """Search the course pages for a topic, by keyword, and return the best-matching sections with
+    the page path to read next. Call this when the student names a topic rather than a week or a
+    page, then read_page the path before writing questions."""
+    root = require_root()
+    words = set(WORD.findall(query.lower()))
+    results = []
+    for path in pages_in_scope(root):
+        for heading, body in sections(read_text(root, path)):
+            section = heading + " " + body
+            found = [re.compile(rf"\b{re.escape(w)}\b", re.IGNORECASE) for w in words]
+            score = sum(len(f.findall(section)) for f in found)
+            if score:                                 # positions in the original text, so the snippet lines up
+                first = min((m.start() for f in found if (m := f.search(section))), default=0)
+                snippet = " ".join(section[max(0, first - 60):first + 140].split())
+                results.append({"path": path, "heading": heading, "snippet": snippet, "score": score})
+    results.sort(key=lambda r: (-r["score"], r["path"]))
+    if not results:
+        return {"results": [], "note": f"no page mentions {query}", **provenance(root)}
+    return {"results": results[:limit], **provenance(root)}
 
 
 @mcp.tool()
@@ -185,9 +280,30 @@ def check_question(
 
     question_id = f"q{len(QUESTIONS) + 1}"
     QUESTIONS[question_id] = {"stem": stem, "options": options.model_dump(), "answer": answer,
-                              "source": source, "quote": quote}
+                              "source": source, "quote": quote, "graded": False}
     log.info("check_question accepted %s", question_id)
     return {"accepted": True, "question_id": question_id, "attempts_left": MAX_ATTEMPTS - ATTEMPTS}
+
+
+@mcp.tool()
+def grade_answer(
+        question_id: Annotated[str, Field(max_length=10, description="The id check_question returned, "
+                                                                     "for example q3")],
+        letter: Annotated[str, Field(pattern="^[A-Da-d]$", description="The student's answer, A to D")],
+) -> dict[str, Any]:
+    """Grade the student's answer to an accepted question, in code, against the stored key. Call
+    this with the letter the student chose, never one you chose. It returns whether it was right,
+    the right letter, and the quote from the page to explain a miss. Each question is graded once."""
+    q = QUESTIONS.get(question_id)
+    if q is None:
+        raise ToolError(f"{question_id} was never accepted by check_question in this session; "
+                        "grade only ids that check_question returned")
+    if q["graded"]:
+        raise ToolError(f"{question_id} was already graded")
+    q["graded"] = True
+    correct = letter.upper() == q["answer"]
+    log.info("grade_answer %s %s", question_id, "correct" if correct else "wrong")
+    return {"correct": correct, "correct_letter": q["answer"], "source": q["source"], "quote": q["quote"]}
 
 
 def pending_path() -> Path:
@@ -196,6 +312,30 @@ def pending_path() -> Path:
 
 def log_path() -> Path:
     return Path(os.environ.get("STUDY_LOG") or HERE / "progress.jsonl")
+
+
+@mcp.tool()
+def read_progress(limit: Annotated[int, Field(ge=1, le=20, description="How many recent sessions")] = 5
+                  ) -> dict[str, Any]:
+    """Read the student's most recent saved quiz sessions (topic, score, total, missed), oldest
+    first. Call this when the student asks how they have been doing or what to study next. Only
+    sessions a person confirmed with confirm.py are here."""
+    try:
+        lines = log_path().read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return {"sessions": []}
+    except (OSError, UnicodeDecodeError) as e:
+        raise ToolError(f"could not read the progress log ({e.__class__.__name__}); "
+                        "the student should check STUDY_LOG") from e
+    sessions = []
+    for line in lines:
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue                      # a broken line is skipped, not fatal
+        if isinstance(entry, dict):
+            sessions.append(entry)
+    return {"sessions": sessions[-limit:]}
 
 
 @mcp.tool()
