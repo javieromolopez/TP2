@@ -39,4 +39,16 @@ def test_settings_register_the_hook_for_both_servers():
     assert re.fullmatch(entry["matcher"], "mcp__course__save_result")
     assert re.fullmatch(entry["matcher"], "mcp__course-remote__save_result")
     assert not re.fullmatch(entry["matcher"], "mcp__course__read_page")
-    assert "ask_before_save.py" in entry["hooks"][0]["command"]
+    hook = entry["hooks"][0]
+    assert "ask_before_save.py" in " ".join([hook["command"], *hook.get("args", [])])
+
+
+def test_the_hook_runs_the_program_with_no_shell_in_between():
+    """In a real session Git Bash was not found, so Claude Code ran the hook's command line in PowerShell,
+    which read $CLAUDE_PROJECT_DIR as an unset PowerShell variable (CHECKS.md, Claude Code on December 6).
+    Its own warning names the fix: the program in "command" and its arguments in "args", so no shell
+    parses the line. The path is relative to the project folder, where Claude Code runs hooks."""
+    settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    hook = settings["hooks"]["PreToolUse"][0]["hooks"][0]
+    assert hook["command"] == "python"
+    assert hook["args"] == [".claude/hooks/ask_before_save.py"]

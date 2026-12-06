@@ -238,3 +238,27 @@ What we changed in the skill afterward: _to fill_
 
 - **The course repository moved past our pin.** Our pin was `628c630` (November 2). Every clone we use is now at `8f67c70` (November 30), so every tool result carried a pin warning, and spec behavior 1 says the eval fails off the pin, which `eval.py` now enforces before it spends anything. We compared the pages our quizzes use (`weeks/04`, `weeks/07`, `weeks/08`): unchanged between the two commits. So we moved the pin on purpose, in `server.py`, `spec.md` (dated) and the workflow, rather than leaving the warning on forever or turning the check off. A test that hard-coded the old commit now reads `server.PINNED`; that test change is named in the pull request.
 - **A reviewer's finding.** The review of `server/last-tools` found that the four new lookup tools were not in the loop's `READ_ONLY` set, so with nobody to approve, `list_pages` and `search_course` would have been denied. The `mcp` case (which requires `search_course`) could never have passed, and `week4` and `week14` would likely have failed. It also found that spec behavior 1 promised the pin warning in "every tool result", which no version of the code did. Both changed `spec.md` (behaviors 1 and 17, amended and dated) and the tests, before the eval ran.
+
+## Claude Code on December 6: the full task, and two things it showed
+
+`transcripts/tp2-claude-code.txt`: Claude Code (`orclaude minimax/minimax-m3`, non-interactive, only our course tools pre-approved) completed the task through our server:
+- read `weeks/08/lab.md` with `read_page`;
+- wrote three questions, and all three were accepted by `check_question` on the first try;
+- graded the student's letters (A, C, B, given in the prompt in advance) with `grade_answer`: 2 of 3, with the quote for the miss;
+- tried `save_result`, which did not run.
+
+The questions, the quote check and the grading all happened live, in one server process. The session that ran it chose the student's letters; the transcript's header says so. Both attempts are in the transcript, rendered from the raw stream with each result under its own call.
+
+**What it showed that our tests had not:**
+- **A non-interactive resume starts a new server.** The first attempt (the transcript's appendix) asked one question per turn, with `claude -p --resume` for each answer. In turn 2, `grade_answer` refused q1 twice ("q1 was never accepted by check_question in this session"). When the model sent the same question to `check_question` again, it came back as `q1` with `attempts_left` 7: a fresh server. Our design keeps a session's questions in one process (spec, behavior 7). An interactive Claude Code session keeps that process, so this concerns only how the run was made.
+- **The model there was confidently wrong about its own actions.** It did not invent a grade. But it told the student "I retried check_question to confirm … and grade still rejects it", and it never called `grade_answer` after that last check. *(Corrected after the review of PR #8: an earlier version of this section said the model "said so plainly".)*
+- **The hook failed, and blocked by accident.** Its command line was `python "$CLAUDE_PROJECT_DIR/.claude/hooks/ask_before_save.py"`. Claude Code's own warning in the stream says Git Bash was not found, so it ran the hook in PowerShell. PowerShell read `$CLAUDE_PROJECT_DIR` as an unset variable, and Python looked for `C:\.claude\hooks\ask_before_save.py`. The save did not run: the end of the turn lists `save_result` among the denied tools, and `pending.jsonl` was untouched. But that was luck, not design. Python exits with code 2 when it cannot open a script, and code 2 is the one Claude Code treats as "block"; this is inferred, since the stream shows only the error text.
+  - The fix is the form the warning itself suggests: `"command": "python", "args": [".claude/hooks/ask_before_save.py"]`, so no shell parses it. Its test was committed failing first.
+  - The path is relative to the project folder, so Claude Code must start in the repository root, as `.mcp.json` already requires. Spec, Claude Code host, amended December 6.
+
+**Cost:** Claude Code's own estimates were:
+- $0.1596 for the first turn;
+- $0.3356 for the session after the second turn, a running total, so about $0.176 for that turn;
+- $0.2343 for the single-turn run.
+
+It reported the model as unrecognized, so it was guessing the price. The OpenRouter key's real usage for that UTC day was **$0.297**. That figure includes these runs and the second eval run ($0.0356), so these runs cost at most about **$0.26**.
