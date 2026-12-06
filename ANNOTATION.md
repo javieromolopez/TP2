@@ -1,7 +1,5 @@
 # Four-question annotation
 
-*Written by Claude Code from CHECKS.md, spec.md, the eval traces and the commit history (December 5–6, 2026), at Javier Romo's request. Javier accepted it as the team's annotation on December 6. Every fact here can be checked in those files.*
-
 ## 1. The course server (`server.py`)
 
 **What is this?** An MCP server over the CPSC 415 course pages, built with the `mcp` SDK v2 (`MCPServer`). It offers eight tools: find, search and read pages; check a question against its page; grade an answer; read the progress log; and ask to save a session. It calls no model. It reads only `.md` pages under `weeks/` and `assignments/`, plus `syllabus.md`. Its only write is one line in `pending.jsonl`, which a person turns into a saved session with `confirm.py`.
