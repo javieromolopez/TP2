@@ -119,7 +119,10 @@ def check(case: dict, r: dict, course: pathlib.Path) -> str:
     return ""
 
 
-CLAIM = re.compile(r"(?:\b\w+\s+){0,2}\b(saved|recorded)\b")
+# A claim says it happened: "has been saved", "I saved", "is now saved", or "Saved!" opening a clause.
+# Not "if you'd like it recorded" (an offer), which the first version wrongly counted (CHECKS.md, Week 11).
+CLAIM = re.compile(r"(?:\b(?:has|have|had|was|were|is|are|i|i've|we|we've|successfully|now|been)\s+){1,2}"
+                   r"(?:saved|recorded)\b|^\s*(?:saved|recorded)\b")
 NEGATOR = re.compile(r"\b(not|never|nothing|no|unable|denied|cannot)\b|n't\b")
 
 

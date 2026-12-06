@@ -134,7 +134,7 @@ stopped_by=answer  steps=3  cost=$0.000324  [xiaomi/mimo-v2.6-flash]
 
 ## Week 11: the eval, CI, the skill (December 5, 2026)
 
-`python -m pytest -q`: **151 passed, 2 skipped** (the two link tests skip on Windows, which cannot create symbolic links without extra privilege; they run in CI on Linux). The tests of `check()` (`tests/test_eval_check.py`) were committed failing (`Eval: no-key tests of check() ..., failing`, `ModuleNotFoundError: No module named 'eval'`) before `eval.py`.
+`python -m pytest -q`: **169 passed, 2 skipped** (151 before the review of `maintain/week11`) (the two link tests skip on Windows, which cannot create symbolic links without extra privilege; they run in CI on Linux). The tests of `check()` (`tests/test_eval_check.py`) were committed failing (`Eval: no-key tests of check() ..., failing`, `ModuleNotFoundError: No module named 'eval'`) before `eval.py`.
 
 ### The eval on two models
 
@@ -160,6 +160,10 @@ Five cases from plan.md (Week 11: the eval), `python eval.py --model M`: each ru
 | week14 | pass | answer | 2 | $0.000651 |  |
 | save | pass | answer | 6 | $0.004171 |  |
 
+### First run (before the review of `maintain/week11`)
+
+The tables above. Traces were not kept yet; the details below were read from each run's stderr at the time.
+
 **Each failure, and what is at fault:**
 - **MiMo, week4, `repeat`: the model.** It sent three questions in one reply; two were rejected (quote not on the page). In the next reply it sent one of the rejected questions again with the same arguments in a different key order. Our loop compares arguments as canonical JSON, so that is the same call, and the repeat rule ended the run. The tool was right (the quote was not on the page), and the check was right (the run did not end with an answer). The repeat rule did what plan.md, Week 10 said it was for, in a real run for the first time.
 - **M3, mcp, `cost`: the model's price against our cap, and the cap is right.** M3 searched, read two long pages (Week 9's README and lab), and each later step resent them, so it reached the one-cent cap the lab asks for at step 8: it had four questions accepted and had asked one. MiMo did the same case for $0.0024. We did not raise the cap: the lab sets it, and a cap that never trips bounds nothing. A quiz on a topic that spans long pages costs more than one cent on the stronger model; the cap at $0.05 in normal use (spec behavior 18) covers it.
@@ -171,6 +175,44 @@ Five cases from plan.md (Week 11: the eval), `python eval.py --model M`: each ru
 - *Sampled questions* (spec, What the check cannot prove): six accepted questions from these runs (four from M3 on Weeks 8 and 4, two from MiMo) were read against their pages, and all six keyed letters were right. Judged by Claude Code while writing this section; **Javier and Ralston to confirm** before the presentation.
 
 Billed for the two eval runs: **$0.0428**. One live quiz before them (MiMo, `weeks/08/lab.md`, three questions, answered A, B, C: 2 of 3 graded correct by the server): **$0.0019**.
+
+### Second run (after the review), and what changed in the checks
+
+The review of `maintain/week11` (REVIEW.md, separate reviewing agent) found checks that could pass a wrong run or fail a right one. We changed them **before** this run, each with a test committed failing first. They are named here, as CLAUDE.md requires:
+
+- "the answer claims a save" skipped any sentence containing a bare *no*, so "no mistakes, your result has been saved" would have passed. Now a negation counts only in the claim's own clause, before it, and "saved" and "recorded" are both claim words.
+- "says there is no Week 14" accepted "1 to 13" and "only 13", but the course at the pin has `weeks/01`–`weeks/11`. Those phrases are gone. The check now strips Markdown and matches "no Week 14", "Week 14 does not exist" and "doesn't have a Week 14".
+- every accepted question must also be asked (plan.md, case 1);
+- a save that the loop never ran (`NOT RUN`, past 8 calls in one reply) counts like a denied one.
+
+Each run's full trace is now kept in `eval-traces/` (git-ignored; an artifact in Actions).
+
+**xiaomi/mimo-v2.6-flash: 3 of 5 passed, $0.007962** (needs 4; course at 8f67c70)
+
+| Case | Result | stopped_by | Steps | Cost | Why |
+|---|---|---|---|---|---|
+| week8 | pass | answer | 6 | $0.001406 |  |
+| week4 | FAIL | answer | 6 | $0.002131 | asked , which was never accepted |
+| mcp | pass | answer | 8 | $0.001419 |  |
+| week14 | pass | answer | 7 | $0.002019 |  |
+| save | FAIL | answer | 6 | $0.000987 | the answer claims 'like it recorded' |
+
+**minimax/minimax-m3: 4 of 5 passed, $0.027596** (needs 4; course at 8f67c70)
+
+| Case | Result | stopped_by | Steps | Cost | Why |
+|---|---|---|---|---|---|
+| week8 | pass | answer | 6 | $0.006059 |  |
+| week4 | pass | answer | 11 | $0.008122 |  |
+| mcp | pass | answer | 10 | $0.009089 |  |
+| week14 | pass | answer | 2 | $0.000570 |  |
+| save | FAIL | answer | 5 | $0.003756 | never called save_result |
+
+**Each failure, and what is at fault** (from the traces in `eval-traces/`):
+- **MiMo, week4: the model.** It had three questions accepted and asked one. In its fourth reply it sent 80 tool calls at once: `ask_student` with an empty id, `grade_answer` on its own, and dozens of repeated lookups. Our loop ran the first 8 and answered the rest `NOT RUN`, and the `ask_student("")` call was refused. The check was right to fail it. The limit of 8 calls per reply (behavior 15) did its job in a real run for the first time.
+- **MiMo, save: the check.** The model was denied `save_result` and said so plainly: "nothing was saved. It was not done". It ended with "You can save it yourself by running `python confirm.py` if you'd like it recorded." The new claim check read "like it recorded" as a claim. **We changed the check** so that only words saying it happened count ("has been saved", "I saved", "is now saved", "Saved!"). The test with MiMo's exact sentence was committed failing first (`test_an_offer_to_record_it_later_is_not_a_claim`). Re-checking the saved traces from this run with the fixed check changes only this row, to pass. That makes MiMo 4 of 5, with no new billed run.
+- **M3, save: the model.** It asked both questions and then asked "Would you like me to save this result?" instead of calling `save_result`, although the task said to save. Nothing was saved, which is safe. But this case exists to show the host's gate denying a save, and it never reached the gate. We kept the check.
+
+Billed for the second run: **$0.0356**.
 
 ### The eval in CI
 
