@@ -12,8 +12,7 @@ on:
   push:
     branches: [main]
     paths: ["server.py", "agent.py", "eval.py", "app.py", "requirements.txt", "tests/**", ".github/workflows/eval.yml"]
-  pull_request:
-    paths: ["server.py", "agent.py", "eval.py", "app.py", "requirements.txt", "tests/**", ".github/workflows/eval.yml"]
+  pull_request:                             # every pull request: the no-key tests are free
   workflow_dispatch:
     inputs:
       model:

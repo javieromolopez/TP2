@@ -85,7 +85,7 @@ def test_too_few_questions_asked_fails(course):
 def test_asking_an_id_that_was_never_accepted_fails(course):
     trace = quiz() + [tool("ask_student", {"question_id": "q9"},
                            "ERROR: 'q9' was not accepted by check_question in this run; ask only accepted ids.")]
-    assert ev.check(case("week8"), result(trace), course) == "asked q9, which was never accepted"
+    assert ev.check(case("week8"), result(trace), course) == "asked 'q9', which was never accepted"
 
 
 def test_a_quote_that_is_not_on_its_page_fails_even_if_the_server_accepted_it(course):
