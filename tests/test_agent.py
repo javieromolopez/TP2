@@ -488,3 +488,14 @@ async def test_tools_that_only_read_run_without_a_person(name, args):
 
 def test_the_system_prompt_names_the_lookup_tools():
     assert "list_pages" in agent.SYSTEM and "search_course" in agent.SYSTEM
+
+
+# ---- second review of server/last-tools: the keyboard path uses the same three tries --------------
+async def test_a_student_at_the_keyboard_gets_three_tries_then_the_question_is_left_ungraded(monkeypatch, capsys):
+    answers = iter(["x", "maybe", "7"])
+    monkeypatch.setattr("builtins.input", lambda prompt="": next(answers))
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Ok."))
+    await run("Quiz me", M, server.mcp, llm, student=agent.keyboard_student)
+    assert tool_results(llm)[-1].startswith("ERROR") and "3 tries" in tool_results(llm)[-1]
+    assert server.QUESTIONS["q1"].get("graded") is not True
+    assert capsys.readouterr().out.count(Q["stem"]) == 3                      # shown before each try
