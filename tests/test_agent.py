@@ -80,7 +80,9 @@ async def test_tools_are_discovered_from_the_server():
     llm = FakeLLM(says("Hi."))
     await run("hello", M, server.mcp, llm)
     offered = {t["function"]["name"]: t["function"] for t in llm.sent[0]["tools"]}
-    assert set(offered) == {"read_page", "check_question", "save_result"}
+    assert set(offered) == {"course_info", "list_pages", "search_course", "read_page", "check_question",
+                            "grade_answer", "read_progress", "save_result",   # the server's eight (updated on purpose)
+                            "ask_student"}                                     # and the host's own (behavior 16)
     assert "only after the student" in offered["save_result"]["description"]   # the server's docstring
     assert offered["read_page"]["parameters"]["properties"]["path"]["maxLength"] == 200
 
@@ -382,3 +384,83 @@ async def test_a_reply_with_a_broken_message_is_an_error_not_a_crash(message):
         assert r["stopped_by"] == "error"
     else:                                       # no tool_calls field: read as a reply with no tool call
         assert r["stopped_by"] == "answer" and r["answer"].startswith("hi")
+
+
+# ---- ask_student: the program shows the question and grades the student's letter (behavior 16) ---
+Q = question()
+ASK = {"question_id": "q1"}
+
+
+class Student:
+    """A scripted student: answers from a list and keeps what it was shown."""
+    def __init__(self, *letters):
+        self.letters, self.shown = list(letters), []
+
+    def __call__(self, text):
+        self.shown.append(text)
+        return self.letters.pop(0)
+
+
+async def test_ask_student_shows_the_accepted_question_without_the_key_and_grades_the_letter():
+    student = Student("A")
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Well done."))
+    r = await run("Quiz me", M, server.mcp, llm, student=student)
+    shown = student.shown[0]
+    assert Q["stem"] in shown and all(Q["options"][k] in shown for k in "ABCD")
+    assert Q["quote"] not in shown and "answer" not in shown.lower()           # no key, no quote
+    graded = json.loads(tool_results(llm)[-1])
+    assert graded["correct"] is True and graded["correct_letter"] == "A"       # the server graded it
+    assert server.QUESTIONS["q1"]["graded"] is True
+
+
+async def test_the_answer_ends_with_the_score_counted_in_code():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK),
+                  says("You got it wrong, but I'll say 1 of 1 anyway."))
+    r = await run("Quiz me", M, server.mcp, llm, student=Student("C"))
+    assert r["answer"].endswith("Graded by the server: 0 of 1 correct.")
+
+
+async def test_ask_student_with_an_id_the_server_never_accepted_is_an_error():
+    student = Student("A")
+    llm = FakeLLM(tool_call("ask_student", {"question_id": "q9"}), says("Sorry."))
+    await run("Quiz me", M, server.mcp, llm, student=student)
+    assert tool_results(llm)[0].startswith("ERROR") and "q9" in tool_results(llm)[0]
+    assert student.shown == []                                                  # nobody was asked
+
+
+async def test_ask_student_with_nobody_at_the_keyboard_is_an_error():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("No student."))
+    await run("Quiz me", M, server.mcp, llm)                                    # student=None
+    assert tool_results(llm)[-1] == "ERROR: no student to answer; stop asking questions."
+    assert "graded" not in server.QUESTIONS["q1"] or server.QUESTIONS["q1"]["graded"] is False
+
+
+async def test_a_student_answer_that_is_not_a_to_d_is_not_graded():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Hm."))
+    await run("Quiz me", M, server.mcp, llm, student=Student("Z"))
+    assert tool_results(llm)[-1].startswith("ERROR")
+    assert server.QUESTIONS["q1"].get("graded") is not True
+
+
+async def test_ask_student_needs_no_approval():
+    asked = []
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Done."))
+    await run("Quiz me", M, server.mcp, llm, student=Student("A"),
+              approve=lambda name, args: asked.append(name) or False)
+    assert asked == [] and json.loads(tool_results(llm)[-1])["correct"] is True
+
+
+async def test_a_model_cannot_grade_a_question_itself():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("grade_answer", {"question_id": "q1", "letter": "A"}),
+                  says("Graded."))
+    await run("Quiz me", M, server.mcp, llm, student=Student("A"), approve=lambda n, a: True)
+    assert tool_results(llm)[-1] == "ERROR: in this host, answers are graded through ask_student"
+    assert server.QUESTIONS["q1"].get("graded") is not True                    # still there for the student
+
+
+async def test_the_same_question_asked_twice_is_graded_once():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK),
+                  tool_call("ask_student", ASK, cost=0.0001), says("Done."))
+    r = await run("Quiz me", M, server.mcp, llm, student=Student("A", "B"))
+    assert tool_results(llm)[-1].startswith("ERROR") and "already graded" in tool_results(llm)[-1]
+    assert r["answer"].endswith("Graded by the server: 1 of 1 correct.")
