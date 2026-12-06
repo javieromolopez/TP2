@@ -40,3 +40,13 @@ def test_settings_register_the_hook_for_both_servers():
     assert re.fullmatch(entry["matcher"], "mcp__course-remote__save_result")
     assert not re.fullmatch(entry["matcher"], "mcp__course__read_page")
     assert "ask_before_save.py" in entry["hooks"][0]["command"]
+
+
+def test_the_hook_command_needs_no_shell_variable():
+    """Claude Code on Windows ran the command without expanding $CLAUDE_PROJECT_DIR, so the hook failed
+    (CHECKS.md, Claude Code on December 6). Hooks run from the project folder, so a relative path works
+    in every shell."""
+    settings = json.loads((ROOT / ".claude" / "settings.json").read_text(encoding="utf-8"))
+    command = settings["hooks"]["PreToolUse"][0]["hooks"][0]["command"]
+    assert "$" not in command and "%" not in command
+    assert command.split()[-1].replace("\\", "/") == ".claude/hooks/ask_before_save.py"
