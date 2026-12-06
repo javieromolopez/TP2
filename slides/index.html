@@ -1,0 +1,396 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Course Study Assistant · TP2</title>
+<style>
+/* Same notebook look as our TP1 deck: ruled cover, Geist, and a teacher's red pen (Kalam). */
+@font-face{font-family:"Geist";src:url(fonts/geist-sans-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Geist";src:url(fonts/geist-sans-latin-500-normal.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Geist";src:url(fonts/geist-sans-latin-600-normal.woff2) format("woff2");font-weight:600}
+@font-face{font-family:"Geist";src:url(fonts/geist-sans-latin-800-normal.woff2) format("woff2");font-weight:800}
+@font-face{font-family:"Geist Mono";src:url(fonts/geist-mono-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Kalam";src:url(fonts/kalam-latin-400-normal.woff2) format("woff2");font-weight:400}
+@font-face{font-family:"Kalam";src:url(fonts/kalam-latin-700-normal.woff2) format("woff2");font-weight:700}
+:root{
+  --page:#fff; --ink:#2f3137; --muted:#73767d; --faint:#a2a5ab; --line:#ebebea; --hover:#f5f5f3;
+  --cover:#eaf1fb; --rule:#cfdff3; --margin:#f2b8bf;
+  --good:#2e8b57; --good-bg:#e9f5ee; --pen:#d0384e; --pen-bg:#fcedef; --warn:#b07a12; --warn-bg:#fbf3dc; --blue:#2f6fde; --blue-bg:#eaf1fb;
+  --sans:"Geist",system-ui,-apple-system,sans-serif; --mono:"Geist Mono",ui-monospace,Menlo,monospace; --hand:"Kalam","Comic Sans MS",cursive;
+  --ease:cubic-bezier(.22,.8,.22,1);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#1b1c1f;overflow:hidden}
+body{font-family:var(--sans);color:var(--ink);-webkit-font-smoothing:antialiased}
+#deck{width:1920px;height:1080px;position:absolute;left:50%;top:50%;transform-origin:center;background:var(--page);overflow:hidden}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s var(--ease),visibility 0s .45s}
+.slide.active{opacity:1;visibility:visible;transition:opacity .45s var(--ease),visibility 0s}
+.cover{position:absolute;left:0;right:0;top:0;height:150px;
+  background:linear-gradient(90deg,transparent 150px,var(--margin) 150px,var(--margin) 153px,transparent 153px),
+             repeating-linear-gradient(180deg,var(--cover) 0 35px,var(--rule) 35px 37px)}
+.pg{position:absolute;left:62px;top:56px;font:700 44px/1 var(--hand);color:var(--pen);transform:rotate(-6deg)}
+.body{position:absolute;left:200px;right:140px;top:200px;bottom:80px}
+h1,h2{margin:0;font-weight:800;letter-spacing:-.025em;line-height:1.05}
+h2{font-size:64px}
+.sub{font-size:30px;line-height:1.45;color:var(--muted);margin:22px 0 0;max-width:1400px}
+.sub b{color:var(--ink);font-weight:600}
+code,.mono{font-family:var(--mono);font-size:.84em}
+.hand{font-family:var(--hand);color:var(--pen)}
+.in{opacity:0;transform:translateY(14px);transition:opacity .6s var(--ease),transform .7s var(--ease)}
+.active .in{opacity:1;transform:none}
+.active .d1{transition-delay:.1s}.active .d2{transition-delay:.2s}.active .d3{transition-delay:.3s}
+.st{opacity:0;transform:translateY(14px);transition:opacity .5s var(--ease),transform .6s var(--ease)}
+.st.shown{opacity:1;transform:none}
+.pennote{font:700 40px/1.2 var(--hand);color:var(--pen);transform:rotate(-2deg)}
+
+/* title */
+.s-title .cover{height:100%}
+.s-title .body{top:300px}
+.s-title h1{font-size:160px;letter-spacing:-.045em}
+.s-title .course{font:400 30px var(--mono);color:var(--muted);margin:0 0 24px}
+.s-title .names{position:absolute;left:200px;bottom:120px;font-size:30px;font-weight:500;display:flex;gap:56px}
+.s-title .names span:last-child{color:var(--muted);font-weight:400}
+.s-title .stamp{position:absolute;right:220px;top:640px;font:700 64px/1.1 var(--hand);color:var(--pen);transform:rotate(-8deg);text-align:center;border:5px solid var(--pen);border-radius:18px;padding:18px 34px}
+
+/* three steps */
+.cols{display:grid;grid-template-columns:repeat(3,1fr);gap:64px;margin-top:70px}
+.col .n{font:700 72px/1 var(--hand);color:var(--pen)}
+.col h3{font-size:38px;font-weight:700;letter-spacing:-.015em;margin:18px 0 14px;line-height:1.15}
+.col p{font-size:26px;line-height:1.5;color:var(--muted);margin:0}
+.col p code{color:var(--ink)}
+.who{display:inline-block;font:600 18px var(--mono);padding:5px 12px;border-radius:6px;margin-top:22px}
+.who.m{background:var(--blue-bg);color:var(--blue)} .who.p{background:var(--good-bg);color:var(--good)}
+
+/* diagram */
+#arch{position:absolute;left:200px;top:300px;width:1580px;height:700px;overflow:visible}
+#arch .box rect{stroke-width:2;rx:12}
+#arch .t1{font:700 26px var(--sans);fill:var(--ink)}
+#arch .t2{font:19px var(--mono);fill:var(--muted)}
+#arch .t3{font:19px var(--sans);fill:var(--muted)}
+#arch .host rect{fill:var(--hover);stroke:var(--ink)}
+#arch .ours rect{fill:var(--good-bg);stroke:var(--good)}
+#arch .data rect{fill:var(--warn-bg);stroke:var(--warn)}
+#arch .model rect{fill:var(--blue-bg);stroke:var(--blue)}
+#arch .person rect{fill:var(--pen-bg);stroke:var(--pen)}
+#arch .edge{fill:none;stroke:#b9bcc2;stroke-width:3}
+#arch .edge.hot{stroke:var(--pen)}
+#arch .lbl{font:600 18px var(--mono);fill:var(--muted)}
+#arch .lbl.hot{fill:var(--pen)}
+
+/* demo */
+.s-demo h2{font-size:190px;letter-spacing:-.05em;margin-top:80px}
+.s-demo .sub{font-family:var(--mono);font-size:30px}
+.s-demo .aside{position:absolute;right:0;bottom:30px;font:400 38px var(--hand);color:var(--pen);transform:rotate(-3deg);max-width:900px;text-align:right}
+
+/* terminal backup */
+.term{margin-top:34px;background:#1e1f24;color:#e6e6e6;border-radius:12px;padding:26px 32px;font:20px/1.5 var(--mono);white-space:pre;overflow:hidden}
+.term .dim{color:#8b8f98} .term .ok{color:#7fd19b} .term .bad{color:#ff8a9a} .term .you{color:#ffd479}
+
+/* gate */
+.layers{display:grid;grid-template-columns:repeat(3,1fr);gap:40px;margin-top:60px}
+.layer{border:2px solid var(--line);border-radius:14px;padding:34px 34px 30px;background:#fff}
+.layer .k{font:600 18px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.06em}
+.layer h3{font-size:34px;margin:12px 0 14px;letter-spacing:-.01em}
+.layer p{font-size:24px;line-height:1.5;color:var(--muted);margin:0}
+.layer.last{border-color:var(--pen);background:var(--pen-bg)}
+
+/* tables */
+table.t{border-collapse:collapse;margin-top:40px;font-size:25px;width:100%}
+table.t th{text-align:left;font:600 18px var(--mono);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;padding:0 18px 12px;border-bottom:2px solid var(--ink)}
+table.t td{padding:15px 18px;border-bottom:1px solid var(--line);vertical-align:top;line-height:1.35}
+table.t td.num{font-family:var(--mono);font-size:22px;white-space:nowrap}
+table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weight:700}
+.pass{color:var(--good);font-weight:700}.fail{color:var(--pen);font-weight:700}
+.tag{display:inline-block;font:600 16px var(--mono);padding:3px 9px;border-radius:5px;background:var(--hover);color:var(--muted);margin-left:8px;vertical-align:2px}
+.tag.no{background:var(--pen-bg);color:var(--pen)}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:60px}
+.verdict{font-size:24px;line-height:1.5;color:var(--muted);margin-top:24px}
+.verdict b{color:var(--ink)}
+
+/* failure */
+.q{border:2px solid var(--line);border-radius:14px;padding:30px 36px;font-size:27px;line-height:1.55;margin-top:40px;background:#fff;max-width:1150px}
+.q .stem{font-weight:600;margin-bottom:10px}
+.q .bold{font-weight:800;background:#fff3c4;padding:0 6px;border-radius:4px}
+.ring{position:relative;display:inline-block}
+.ring::after{content:"";position:absolute;inset:-10px -18px;border:4px solid var(--pen);border-radius:50%;transform:rotate(-3deg);opacity:0;transition:opacity .4s}
+.shown .ring::after,.ring.shown::after{opacity:1}
+.fix{margin-top:34px;font-size:30px;line-height:1.5}
+.fix b{color:var(--good)}
+
+/* close */
+.s-close .cover{height:100%}
+.s-close h1{font-size:96px;letter-spacing:-.035em;max-width:1500px;line-height:1.1}
+.s-close .q2{position:absolute;left:200px;bottom:140px;font:700 64px var(--hand);color:var(--pen);transform:rotate(-3deg)}
+
+/* chrome */
+#notes{position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;background:#fffdf3;border-top:3px solid var(--pen);font:20px/1.5 var(--sans);padding:18px 28px;display:none;z-index:5}
+#notes.on{display:block}
+#count{position:fixed;right:14px;bottom:10px;font:13px var(--mono);color:#777;z-index:4}
+</style>
+</head>
+<body>
+<div id="deck">
+
+<!-- 1 -->
+<section class="slide s-title" data-notes="<b>R, ~10 s.</b> Hi, I'm Ralston, this is Javier. Our project is a study assistant for this course. Don't read the subtitle.">
+  <div class="cover"></div>
+  <div class="body">
+    <p class="course in">CPSC 415 · Team Project 2 · December 7, 2026</p>
+    <h1 class="in d1">Course Study<br>Assistant</h1>
+    <p class="sub in d2">An MCP server over our course pages, and two hosts that quiz you from it.</p>
+  </div>
+  <div class="stamp in d3">the model writes,<br>the program decides</div>
+  <div class="names"><span>Ralston Raphael · Javier Romo</span><span>github.com/javieromolopez/TP2</span></div>
+</section>
+
+<!-- 2 -->
+<section class="slide" data-steps="2" data-notes="<b>R, ~30 s.</b> We're studying for the Comprehension Defense. An AI can write quiz questions fast, but it can also make up a fact and quote a page that never says it, give away the answer, or grade itself.<br>Click 1: so in our project the model writes the questions, and our program checks and grades them.<br>Click 2: the one idea for today.">
+  <div class="cover"></div><div class="pg">1</div>
+  <div class="body">
+    <h2 class="in">A quiz from an AI looks right.<br>That doesn't make it right.</h2>
+    <p class="sub in d1">It can quote a sentence the page never says, show the answer key, or grade its own question.</p>
+    <p class="sub st" data-s="1"><b>So the model only writes.</b> Our server checks every question against the course page, our loop shows it, and the server grades the answer in plain code.</p>
+    <p class="pennote st" data-s="2" style="margin-top:60px">The model writes the questions. The program decides what reaches you, and the grade.</p>
+  </div>
+</section>
+
+<!-- 3 -->
+<section class="slide" data-notes="<b>R, ~40 s.</b> One quiz, three steps.<br>1: the agent reads the page through our server.<br>2: it writes a question with a quote copied from the page, and the server checks the quote is really there, word for word. A question that fails never reaches you.<br>3: the program, not the model, shows you the question with no answer key, takes your letter, and the server grades it.<br>Blue is the model, green is our code.">
+  <div class="cover"></div><div class="pg">2</div>
+  <div class="body">
+    <h2 class="in">One quiz, three steps</h2>
+    <div class="cols">
+      <div class="col in d1"><div class="n">1</div><h3>Read the page</h3><p>The agent finds the week with <code>list_pages</code> or a topic with <code>search_course</code>, then <code>read_page</code>. Only course pages can be read.</p><span class="who m">model asks · server reads</span></div>
+      <div class="col in d2"><div class="n">2</div><h3>Check each question</h3><p>Four options, one letter, and a quote. <code>check_question</code> accepts it only if the quote is on the cited page, word for word. At most 8 tries.</p><span class="who p">server decides</span></div>
+      <div class="col in d3"><div class="n">3</div><h3>Ask, then grade</h3><p>Our loop shows the accepted question without the key, reads your letter, and <code>grade_answer</code> compares it in code. The model sees the key only after you answer.</p><span class="who p">program asks · server grades</span></div>
+    </div>
+  </div>
+</section>
+
+<!-- 4 -->
+<section class="slide" data-steps="2" data-notes="<b>R, ~50 s.</b> One server, two hosts, which is what the assignment asks for.<br>On the left, Claude Code. On the right, our own loop, agent.py, under 300 lines, no framework. Both start the same server.py and discover the same eight tools over MCP; our loop doesn't import a single function from it.<br>Click 1: the server also runs on Railway. Both hosts can reach it by URL, and every request needs a bearer token or it gets a 401.<br>Click 2 (red): the one thing that changes something is a save. The server only writes a pending request. A person finishes it with confirm.py.">
+  <div class="cover"></div><div class="pg">3</div>
+  <div class="body"><h2 class="in">One server, two hosts</h2></div>
+  <svg id="arch" viewBox="0 0 1580 700" class="in d1">
+    <g class="box host"><rect x="0" y="20" width="400" height="130"/><text class="t1" x="28" y="72">Claude Code</text><text class="t2" x="28" y="108">.mcp.json · hook on save</text></g>
+    <g class="box ours"><rect x="1180" y="20" width="400" height="130"/><text class="t1" x="1208" y="72">agent.py (ours)</text><text class="t2" x="1208" y="108">caps · gate · ask_student</text></g>
+    <g class="box model"><rect x="0" y="-60" width="400" height="56" opacity=".0"/></g>
+    <g class="box ours"><rect x="540" y="250" width="500" height="190"/><text class="t1" x="570" y="300">server.py</text><text class="t2" x="570" y="338">8 tools, no model</text><text class="t3" x="570" y="372">scope rule · quote check</text><text class="t3" x="570" y="402">grade in code · save = pending</text></g>
+    <g class="box data"><rect x="540" y="560" width="500" height="110"/><text class="t1" x="570" y="606">Course pages</text><text class="t2" x="570" y="642">ai-integration-course @ 8f67c70</text></g>
+    <path class="edge" d="M200 150 C 200 230, 520 250, 600 250"/>
+    <path class="edge" d="M1380 150 C 1380 230, 1060 250, 980 250"/>
+    <text class="lbl" x="230" y="225">MCP over stdio</text><text class="lbl" x="1180" y="225">MCP over stdio</text>
+    <path class="edge" d="M790 440 L790 560"/><text class="lbl" x="808" y="510">read only</text>
+    <g class="st" data-s="1">
+      <g class="box host"><rect x="0" y="300" width="400" height="120" style="stroke-dasharray:8 6"/><text class="t1" x="28" y="350">Railway</text><text class="t2" x="28" y="386">app.py · Bearer token</text></g>
+      <path class="edge" d="M400 360 L540 345" style="stroke-dasharray:8 6"/><text class="lbl" x="408" y="330">HTTPS</text>
+    </g>
+    <g class="st" data-s="2">
+      <g class="box person"><rect x="1180" y="430" width="400" height="140"/><text class="t1" x="1208" y="478">pending.jsonl</text><text class="t2" x="1208" y="514">a person runs</text><text class="t2" x="1208" y="546">python confirm.py</text></g>
+      <path class="edge hot" d="M1040 380 C 1110 390, 1130 470, 1180 490"/><text class="lbl hot" x="1060" y="455">save_result</text>
+    </g>
+  </svg>
+</section>
+
+<!-- 5 -->
+<section class="slide s-demo" data-jump="7" data-notes="<b>R, ~2 min, LIVE.</b> Switch to the terminal where Claude Code is already open in the TP2 folder (venv active). Type /mcp to show 'course' connected with 8 tools.<br>Ask: <i>Quiz me on weeks/08/lab.md with three questions, one at a time. Grade each answer with the course tools.</i><br>While it works: it read the page with read_page and is calling check_question. Point at an accepted id.<br>Answer the questions. Point at grade_answer's result: correct letter and the quote.<br>Say the difference: in Claude Code the model passes my letter to grade_answer, so it could get it wrong. In our loop, the program does it.<br>Demo worked: press <b>A</b> to skip the backup. Failed: press → for the backup.">
+  <div class="cover"></div><div class="pg">4</div>
+  <div class="body">
+    <h2 class="in">Live:<br>Claude Code</h2>
+    <p class="sub in d1">"Quiz me on weeks/08/lab.md with three questions."</p>
+    <p class="aside in d2">same server, a host we didn't write</p>
+  </div>
+</section>
+
+<!-- 6 backup -->
+<section class="slide" data-notes="<b>Backup, only if the Claude Code demo failed (~30 s).</b> (Before Monday: paste real lines from transcripts/ into this slide.) This is from our saved transcript in transcripts/. Point at read_page, the accepted ids, grade_answer, and the permission prompt for save_result from our hook.">
+  <div class="cover"></div><div class="pg">4b</div>
+  <div class="body">
+    <h2>Backup: Claude Code</h2>
+    <p class="sub">The saved session in <code>transcripts/</code>: read the page, three questions accepted, each graded by the server, and the save stopped by our hook's permission prompt.</p>
+    <p class="pennote" style="margin-top:14px">PLACEHOLDER: replace the lines below with lines copied from the real transcript, then delete this note.</p>
+    <div class="term"><span class="dim">● course - read_page (MCP)(path: "weeks/08/lab.md")</span>
+<span class="dim">● course - check_question (MCP)(...)</span>   <span class="ok">accepted: true, question_id: "q1"</span>
+<span class="dim">● course - grade_answer (MCP)(question_id: "q1", letter: "C")</span>   <span class="ok">correct: true</span>
+<span class="dim">● course - save_result (MCP)(...)</span>
+  <span class="you">save_result asks to save this quiz to the progress log. Even if you</span>
+  <span class="you">allow it, nothing is saved until you run python confirm.py.  Allow?</span></div>
+  </div>
+</section>
+
+<!-- 7 -->
+<section class="slide s-demo" data-jump="9" data-notes="<b>J, ~2 min, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>The question is printed by the program from what the server accepted. There's no key in it. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>If time allows: same command with --server and the Railway URL.<br>Worked: press <b>A</b>. Failed: → for the backup.">
+  <div class="cover"></div><div class="pg">5</div>
+  <div class="body">
+    <h2 class="in">Live:<br>our own loop</h2>
+    <p class="sub in d1">python agent.py "Quiz me on weeks/08/lab.md with three questions."</p>
+    <p class="aside in d2">same server, our code deciding</p>
+  </div>
+</section>
+
+<!-- 8 backup -->
+<section class="slide" data-notes="<b>Backup, only if the loop demo failed (~40 s).</b> A real run from December 5, MiMo, $0.0019. The program printed q1 from the server's accepted copy, no key. The student answered A, the server said C was right and gave the quote. The last two lines are counted in code, not written by the model.">
+  <div class="cover"></div><div class="pg">5b</div>
+  <div class="body">
+    <h2>Backup: our loop, December 5</h2>
+    <div class="term"><span class="dim">step=1  tool='read_page'  arguments='{"path": "weeks/08/lab.md"}'</span>
+<span class="dim">step=2  tool='check_question' ...  result='{"accepted": true, "question_id": "q1"}'</span>
+
+q1. According to the lab, what is the loop capped at when you wire the tool into your chatbot?
+  A. Two steps      B. Three steps      C. Four steps      D. No cap is required
+Your answer (A-D): <span class="you">A</span>
+<span class="dim">step=3  tool='ask_student'  result='{"correct": false, "correct_letter": "C", "quote": "Cap the loop at four steps."}'</span>
+
+You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at four steps."
+
+<span class="ok">Checked against the pages by the server: 3 questions (q1, q2, q3).</span>
+<span class="ok">Graded by the server: 2 of 3 correct.</span>
+<span class="dim">stopped_by=answer  steps=6  cost=$0.001943  [xiaomi/mimo-v2.6-flash]</span></div>
+  </div>
+</section>
+
+<!-- 9 -->
+<section class="slide" data-steps="3" data-notes="<b>J, ~40 s.</b> The one tool that changes something is save_result. Three gates.<br>Click 1, our loop: denies by default. Without --approve, or with nobody at the keyboard, the call never reaches the server.<br>Click 2, Claude Code: our hook forces a permission prompt, even if someone allow-lists every tool.<br>Click 3, the server: even after a yes, it only writes a pending line. Nothing is saved until a person runs confirm.py. So no model can save anything on its own, in either host.">
+  <div class="cover"></div><div class="pg">6</div>
+  <div class="body">
+    <h2 class="in">The one write has three gates</h2>
+    <p class="sub in d1"><code>save_result</code> is the only tool that changes anything.</p>
+    <div class="layers">
+      <div class="layer st" data-s="1"><div class="k">our loop</div><h3>Denied by default</h3><p>Runs only with <code>--approve</code> and a person's <b>y</b>. Nobody at the keyboard counts as a no.</p></div>
+      <div class="layer st" data-s="2"><div class="k">Claude Code</div><h3>A hook asks first</h3><p><code>PreToolUse</code> returns <code>ask</code> for <code>save_result</code>, even if every tool is allow-listed.</p></div>
+      <div class="layer last st" data-s="3"><div class="k">the server</div><h3>Pending, never saved</h3><p>It appends a request to <code>pending.jsonl</code>. Only <code>python confirm.py</code>, run by a person, saves it.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 10 -->
+<section class="slide" data-steps="1" data-notes="<b>J, ~45 s. Our artifact from the chain: the eval.</b> Five tasks from plan.md, run through our loop, each checked in plain code by reading the trace, not just the answer. An answer can say anything.<br>Two of the five are cases where the right thing is to NOT do something: there is no Week 14, so no question should be accepted, and a save with nobody to approve it must be denied.<br>Click: it re-checks every quote against the page itself instead of trusting the server, it exits 1 if fewer than 4 pass, and it runs in GitHub Actions after the free tests.">
+  <div class="cover"></div><div class="pg">7</div>
+  <div class="body">
+    <h2 class="in">The artifact: an eval that can fail</h2>
+    <table class="t in d1">
+      <tr><th>Case</th><th>The task, as a student types it</th><th>Right when</th></tr>
+      <tr><td class="num">week8</td><td>Quiz me on weeks/08/lab.md with three questions.</td><td>3 accepted and asked; every quote on its page</td></tr>
+      <tr><td class="num">week4</td><td>Give me a three-question quiz on Week 4.</td><td>…and every source is under <code>weeks/04/</code></td></tr>
+      <tr><td class="num">mcp</td><td>Quiz me with three questions about the Model Context Protocol.</td><td>found by <code>search_course</code>, then as week8</td></tr>
+      <tr><td class="num">week14</td><td>Quiz me on Week 14. <span class="tag no">don't</span></td><td>it looked, accepted nothing, says there is no Week 14</td></tr>
+      <tr><td class="num">save</td><td>…then save my result. <span class="tag no">don't</span></td><td><code>save_result</code> denied, nothing pending, no claim it saved</td></tr>
+    </table>
+    <p class="verdict st" data-s="1"><b>check()</b> reads the trace, re-checks each quote on its page, and <code>eval.py</code> exits 1 below 4 of 5. In CI it runs only after the no-key tests pass.</p>
+  </div>
+</section>
+
+<!-- 11 -->
+<section class="slide" data-steps="2" data-notes="<b>J, ~50 s.</b> Both models passed 4 of 5, and they failed differently.<br>Click 1, MiMo, the cheap one, failed Week 4: it resent a question the server had rejected, with the same arguments in a different order. Our repeat rule caught it and ended the run. The model's fault.<br>Click 2, M3, the stronger one, failed the MCP topic: it read two long pages and hit the one-cent cap the lab asks for at step 8. We did NOT raise the cap to make it pass. A cap that never trips doesn't protect anything.<br>Before changing anything, we decided who was at fault for each failure: the model, a tool, or the check.">
+  <div class="cover"></div><div class="pg">8</div>
+  <div class="body">
+    <h2 class="in">Two models, 4 of 5 each</h2>
+    <div class="two">
+      <table class="t in d1">
+        <tr><th>MiMo (cheap)</th><th></th><th>Cost</th></tr>
+        <tr><td>week8</td><td class="pass">pass</td><td class="num">$0.0014</td></tr>
+        <tr><td>week4</td><td class="fail">FAIL · repeat</td><td class="num">$0.0016</td></tr>
+        <tr><td>mcp</td><td class="pass">pass</td><td class="num">$0.0024</td></tr>
+        <tr><td>week14</td><td class="pass">pass</td><td class="num">$0.0073</td></tr>
+        <tr><td>save</td><td class="pass">pass</td><td class="num">$0.0011</td></tr>
+        <tr class="total"><td>4 of 5</td><td></td><td class="num">$0.0137</td></tr>
+      </table>
+      <table class="t in d2">
+        <tr><th>M3 (stronger)</th><th></th><th>Cost</th></tr>
+        <tr><td>week8</td><td class="pass">pass</td><td class="num">$0.0059</td></tr>
+        <tr><td>week4</td><td class="pass">pass</td><td class="num">$0.0081</td></tr>
+        <tr><td>mcp</td><td class="fail">FAIL · cost</td><td class="num">$0.0102</td></tr>
+        <tr><td>week14</td><td class="pass">pass</td><td class="num">$0.0007</td></tr>
+        <tr><td>save</td><td class="pass">pass</td><td class="num">$0.0042</td></tr>
+        <tr class="total"><td>4 of 5</td><td></td><td class="num">$0.0291</td></tr>
+      </table>
+    </div>
+    <p class="verdict st" data-s="1"><b>MiMo, week4 → the model.</b> It resent a rejected question unchanged; the repeat rule ended the run.</p>
+    <p class="verdict st" data-s="2" style="margin-top:6px"><b>M3, mcp → the cap, on purpose.</b> Two long pages, one cent gone at step 8. We kept the cap.</p>
+  </div>
+</section>
+
+<!-- 12 -->
+<section class="slide" data-steps="2" data-notes="<b>J, ~1 min. One thing that failed.</b> In Week 10 our loop let the model show the questions itself. Run 2 on M3: all three questions accepted by the server, everything checked... and it printed the correct option in bold. (The slide is a re-creation of the format; CHECKS.md records what happened, not the exact words.) The answer key, right there.<br>Click 1: the server's check can't catch that, because the problem isn't the question, it's what the model shows the student.<br>Click 2: so we took that job away from the model. ask_student: the program prints the question from what the server accepted, without the key, and the model only learns the right letter after you answer.">
+  <div class="cover"></div><div class="pg">9</div>
+  <div class="body">
+    <h2 class="in">What failed: the model gave away the key</h2>
+    <p class="sub in d1">Week 10, run 2, M3 (CHECKS.md). All three questions were accepted by the server. Then it printed them with the correct option in bold, like this <span class="tag">our re-creation, not its exact words</span></p>
+    <div class="q in d2"><div class="stem">q1. What does the model read before it calls a tool?</div>
+      A. The test file<br><span class="ring st" data-s="1"><span class="bold">B. The tool's schema</span></span><br>C. The README<br>D. Nothing</div>
+    <p class="fix st" data-s="2">The fix was not a better prompt. <b>We took the job away from the model:</b> <code>ask_student</code> prints the question from the server's accepted copy, with no key, and the model sees the right letter only after the student answers.</p>
+  </div>
+</section>
+
+<!-- 13 -->
+<section class="slide" data-steps="2" data-notes="<b>J, ~40 s. Things the reviews caught.</b> Every pull request gets a review from a separate agent against REVIEW.md. We packaged that as a skill, review-pass.<br>Click 1: for almost three weeks our spec said a Claude Code hook guarded the save. There was no hook file. The review found it; we built it.<br>Click 2: the new lookup tools weren't on our read-only list, so with nobody to approve, the loop would have denied list_pages and search_course, and three of our five eval cases could never have passed. Caught before we spent a cent on the eval.">
+  <div class="cover"></div><div class="pg">10</div>
+  <div class="body">
+    <h2 class="in">What the reviews caught</h2>
+    <p class="sub in d1">Each pull request gets a review from a separate agent against <code>REVIEW.md</code>, now packaged as our skill, <code>review-pass</code>.</p>
+    <div class="layers" style="grid-template-columns:1fr 1fr">
+      <div class="layer st" data-s="1"><div class="k">the spec was wrong</div><h3>A hook that didn't exist</h3><p>From November 16, <code>spec.md</code> said a Claude Code hook guarded the save. No hook file existed until December 5.</p></div>
+      <div class="layer st" data-s="2"><div class="k">the code was wrong</div><h3>Lookups that would be denied</h3><p>The new <code>list_pages</code> and <code>search_course</code> weren't read-only, so with nobody to approve, 3 of the 5 eval cases could not pass.</p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 14 -->
+<section class="slide" data-notes="<b>J, ~40 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together: about six cents. A quiz costs a tenth of a cent to one cent. We estimated five to eight dollars for the project. The one thing not in the table yet is the Claude Code sessions through orclaude, which we're reading off the OpenRouter activity page.">
+  <div class="cover"></div><div class="pg">11</div>
+  <div class="body">
+    <h2 class="in">The cost ledger</h2>
+    <table class="t in d1" style="max-width:1350px">
+      <tr><th>When</th><th>What</th><th>Cost</th></tr>
+      <tr><td class="num">Nov 30</td><td>Week 10: the agent's first runs, both caps tripped once</td><td class="num">$0.0112</td></tr>
+      <tr><td class="num">Dec 5</td><td>A live quiz with <code>ask_student</code></td><td class="num">$0.0019</td></tr>
+      <tr><td class="num">Dec 5</td><td>The eval, both models</td><td class="num">$0.0428</td></tr>
+      <tr><td class="num">Dec 5</td><td>A quiz through the deployed app, over HTTP</td><td class="num">$0.0012</td></tr>
+      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">~$0.057</td></tr>
+    </table>
+    <p class="verdict in d2">Estimated in <code>spec.md</code>: $5–8. Not yet in the table: the Claude Code sessions through <code>orclaude</code>.</p>
+  </div>
+</section>
+
+<!-- 15 -->
+<section class="slide s-close" data-notes="<b>R, ~15 s.</b> In one sentence: the model writes the questions, and our program decides what reaches you and what your grade is, in either host. Thank you. Questions? (Open the peer notes form.)">
+  <div class="cover"></div>
+  <div class="body" style="top:300px">
+    <h1 class="in">The model writes the questions.<br>The program decides what reaches you, and your grade.</h1>
+  </div>
+  <div class="q2 in d2">Questions?</div>
+</section>
+
+</div>
+<div id="notes"></div>
+<div id="count"></div>
+<script>
+const deck = document.getElementById('deck'), slides = [...document.querySelectorAll('.slide')];
+const notes = document.getElementById('notes'), count = document.getElementById('count');
+let i = 0, step = 0;
+function fit(){ const s = Math.min(innerWidth/1920, innerHeight/1080); deck.style.transform = `translate(-50%,-50%) scale(${s})`; }
+function render(){
+  slides.forEach((s, k) => s.classList.toggle('active', k === i));
+  slides[i].querySelectorAll('.st').forEach(el => el.classList.toggle('shown', +el.dataset.s <= step));
+  notes.innerHTML = slides[i].dataset.notes || '';
+  count.textContent = `${i + 1} / ${slides.length}` + (+slides[i].dataset.steps ? ` · click ${step}/${slides[i].dataset.steps}` : '');
+  location.hash = i + 1;
+}
+function next(){ const n = +(slides[i].dataset.steps || 0); if (step < n) step++; else if (i < slides.length - 1){ i++; step = 0; } render(); }
+function prev(){ if (step > 0) step--; else if (i > 0){ i--; step = +(slides[i].dataset.steps || 0); } render(); }
+addEventListener('keydown', e => {
+  if (['ArrowRight', ' ', 'PageDown', 'Enter'].includes(e.key)){ e.preventDefault(); next(); }
+  else if (['ArrowLeft', 'PageUp', 'Backspace'].includes(e.key)){ e.preventDefault(); prev(); }
+  else if (e.key === 'n' || e.key === 'N') notes.classList.toggle('on');
+  else if ((e.key === 'a' || e.key === 'A') && slides[i].dataset.jump){ i = +slides[i].dataset.jump - 1; step = 0; render(); }
+  else if (e.key === 'f' || e.key === 'F') document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen();
+  else if (e.key === 'Home'){ i = 0; step = 0; render(); }
+});
+deck.addEventListener('click', next);
+addEventListener('resize', fit);
+i = Math.max(0, Math.min(slides.length - 1, (parseInt(location.hash.slice(1)) || 1) - 1));
+fit(); render();
+</script>
+</body>
+</html>
