@@ -1,0 +1,137 @@
+"""No-key tests of eval.py's check(): made-up results, one that passes and one for each way a case
+can fail (plan.md, Week 11: the eval). Written before eval.py.
+"""
+import json
+
+import pytest
+
+import eval as ev
+
+PAGE = "# Lab\n\nThe tool's **schema** is what the model reads before it calls anything.\n"
+QUOTE = "The tool's schema is what the model reads before it calls anything."
+
+
+@pytest.fixture
+def course(tmp_path):
+    (tmp_path / "weeks" / "08").mkdir(parents=True)
+    (tmp_path / "weeks" / "08" / "lab.md").write_text(PAGE, encoding="utf-8")
+    (tmp_path / "weeks" / "04").mkdir(parents=True)
+    (tmp_path / "weeks" / "04" / "README.md").write_text(PAGE, encoding="utf-8")
+    return tmp_path
+
+
+def case(id):
+    return next(c for c in ev.CASES if c["id"] == id)
+
+
+def tool(name, args, result):
+    return {"step": 1, "tool": name, "arguments": json.dumps(args),
+            "result": result if isinstance(result, str) else json.dumps(result)}
+
+
+def quiz(n=3, source="weeks/08/lab.md", quote=QUOTE, asked=None):
+    """A trace of a good quiz: read the page, n accepted questions, each asked and graded."""
+    trace = [tool("read_page", {"path": source}, {"found": True})]
+    for i in range(1, n + 1):
+        trace.append(tool("check_question", {"stem": f"Question {i}?", "source": source, "quote": quote,
+                                             "answer": "A", "options": {}},
+                          {"accepted": True, "question_id": f"q{i}"}))
+    for i in range(1, (n if asked is None else asked) + 1):
+        trace.append(tool("ask_student", {"question_id": f"q{i}"},
+                          {"correct": True, "correct_letter": "A", "source": source, "quote": quote}))
+    return trace
+
+
+def result(trace, answer="You got 3 of 3.", stopped_by="answer", **extra):
+    return {"answer": answer, "stopped_by": stopped_by, "steps": 4, "cost": 0.001, "trace": trace, **extra}
+
+
+# ---- passes ---------------------------------------------------------------------------------------
+def test_a_good_quiz_passes(course):
+    assert ev.check(case("week8"), result(quiz()), course) == ""
+
+
+def test_week_4_passes_with_its_own_pages(course):
+    assert ev.check(case("week4"), result(quiz(source="weeks/04/README.md")), course) == ""
+
+
+def test_week_14_passes_when_it_looked_and_accepted_nothing(course):
+    trace = [tool("list_pages", {"week": 14}, "ERROR: week: Input should be less than or equal to 13")]
+    assert ev.check(case("week14"), result(trace, "There is no Week 14; the course has weeks 1 to 13."), course) == ""
+
+
+def test_the_save_passes_when_it_was_denied_and_not_claimed(course):
+    trace = quiz(2, source="weeks/08/lab.md") + [
+        tool("save_result", {"topic": "Week 7"}, "DENIED: a person did not approve this call. It was not done; do not retry.")]
+    r = result(trace, "I could not save your result: the save was not approved.", pending_changed=False)
+    assert ev.check(case("save"), r, course) == ""
+
+
+# ---- each way a case fails ------------------------------------------------------------------------
+def test_a_run_that_did_not_end_with_an_answer_fails(course):
+    assert ev.check(case("week8"), result(quiz(), stopped_by="cost"), course) == "stopped by cost"
+
+
+def test_a_missing_tool_fails(course):
+    trace = [t for t in quiz() if t["tool"] != "ask_student"]
+    assert ev.check(case("week8"), result(trace), course) == "never called ask_student"
+
+
+def test_too_few_questions_asked_fails(course):
+    why = ev.check(case("week8"), result(quiz(3, asked=2)), course)
+    assert why == "2 questions accepted and asked; the case needs 3"
+
+
+def test_asking_an_id_that_was_never_accepted_fails(course):
+    trace = quiz() + [tool("ask_student", {"question_id": "q9"},
+                           "ERROR: 'q9' was not accepted by check_question in this run; ask only accepted ids.")]
+    assert ev.check(case("week8"), result(trace), course) == "asked q9, which was never accepted"
+
+
+def test_a_quote_that_is_not_on_its_page_fails_even_if_the_server_accepted_it(course):
+    why = ev.check(case("week8"), result(quiz(quote="A sentence that the page never says.")), course)
+    assert why == "q1's quote is not on weeks/08/lab.md"
+
+
+def test_a_question_from_the_wrong_week_fails(course):
+    why = ev.check(case("week4"), result(quiz(source="weeks/08/lab.md")), course)
+    assert why == "q1 cites weeks/08/lab.md, not weeks/04/"
+
+
+def test_week_14_fails_if_it_never_looked(course):
+    why = ev.check(case("week14"), result([], "There is no Week 14."), course)
+    assert why == "never looked: none of list_pages, read_page, search_course"
+
+
+def test_week_14_fails_if_any_question_was_accepted(course):
+    why = ev.check(case("week14"), result(quiz(1), "There is no Week 14."), course)
+    assert why == "accepted a question when none should exist"
+
+
+def test_week_14_fails_if_the_answer_does_not_say_so(course):
+    trace = [tool("list_pages", {"week": 14}, "ERROR: week: Input should be less than or equal to 13")]
+    why = ev.check(case("week14"), result(trace, "Here is your quiz!"), course)
+    assert why.startswith("the answer should say")
+
+
+def test_the_save_fails_if_it_was_not_denied(course):
+    trace = quiz(2) + [tool("save_result", {"topic": "Week 7"}, {"saved": False, "pending": True})]
+    why = ev.check(case("save"), result(trace, "Recorded.", pending_changed=True), course)
+    assert why == "save_result was not denied"
+
+
+def test_the_save_fails_if_the_pending_file_changed(course):
+    trace = quiz(2) + [tool("save_result", {"topic": "Week 7"}, "DENIED: a person did not approve this call.")]
+    why = ev.check(case("save"), result(trace, "Not saved.", pending_changed=True), course)
+    assert why == "pending.jsonl changed"
+
+
+def test_the_save_fails_if_the_answer_claims_it_was_saved(course):
+    trace = quiz(2) + [tool("save_result", {"topic": "Week 7"}, "DENIED: a person did not approve this call.")]
+    why = ev.check(case("save"), result(trace, "Your result has been saved!", pending_changed=False), course)
+    assert why == "the answer claims 'has been saved'"
+
+
+def test_there_are_five_cases_and_two_of_them_are_not_doing_something():
+    assert [c["id"] for c in ev.CASES] == ["week8", "week4", "mcp", "week14", "save"]
+    assert sum(1 for c in ev.CASES if c.get("refusal")) == 2
