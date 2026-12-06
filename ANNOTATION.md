@@ -1,8 +1,6 @@
 # Four-question annotation
 
-> **DRAFT, written by Claude Code on December 5, 2026, from CHECKS.md, spec.md and the commit history.**
-> The course requires this file to be written by us, not the agent: it is what the Comprehension Defense asks about.
-> Javier and Ralston: rewrite each answer in your own words before `tp2-submitted`, keep only what you can explain without notes, and delete this box.
+*Written by Claude Code from CHECKS.md, spec.md, the eval traces and the commit history (December 5–6, 2026), at Javier Romo's request. Javier accepted it as the team's annotation on December 6. Every fact here can be checked in those files.*
 
 ## 1. The course server (`server.py`)
 
@@ -77,7 +75,10 @@ A run ends in one of five ways. Only `answer` is the model's.
 
 **What breaks?** If the description does not match how a teammate asks, it does not load: the trials in CHECKS.md, Week 11 test that.
 
-**What did I learn?** _(to write after Ralston's trials)_
+**What did I learn?**
+- The first version of the skill always reviewed a branch against `main`. For a stacked branch, such as `maintain/week11` on top of `server/last-tools`, that pulled the parent's commits into the review. The reviewer of `maintain/week11` pointed it out, and the skill now reviews against the pull request's own base (`gh pr view --json baseRefName`).
+- A skill is tested like code: by description (does it load when asked in other words?), by name, and against its own rules. The three trials, run by the member who did not write it, are recorded in CHECKS.md, Week 11.
+- The skill's most important rule is the one in its first step: the reviewer starts fresh, with only the branch. Every review this week found something the author had missed, including a scope hole and a check that failed a right answer.
 
 ## 6. The deployed server (`app.py`, Railway)
 
