@@ -238,3 +238,19 @@ What we changed in the skill afterward: _to fill_
 
 - **The course repository moved past our pin.** Our pin was `628c630` (November 2). Every clone we use is now at `8f67c70` (November 30), so every tool result carried a pin warning, and spec behavior 1 says the eval fails off the pin, which `eval.py` now enforces before it spends anything. We compared the pages our quizzes use (`weeks/04`, `weeks/07`, `weeks/08`): unchanged between the two commits. So we moved the pin on purpose, in `server.py`, `spec.md` (dated) and the workflow, rather than leaving the warning on forever or turning the check off. A test that hard-coded the old commit now reads `server.PINNED`; that test change is named in the pull request.
 - **A reviewer's finding.** The review of `server/last-tools` found that the four new lookup tools were not in the loop's `READ_ONLY` set, so with nobody to approve, `list_pages` and `search_course` would have been denied. The `mcp` case (which requires `search_course`) could never have passed, and `week4` and `week14` would likely have failed. It also found that spec behavior 1 promised the pin warning in "every tool result", which no version of the code did. Both changed `spec.md` (behaviors 1 and 17, amended and dated) and the tests, before the eval ran.
+
+## Claude Code on December 6: the full task, and two things it showed
+
+`transcripts/tp2-claude-code.txt`: Claude Code (`orclaude minimax/minimax-m3`, non-interactive, only our course tools allowed) completed the task through our server:
+- read `weeks/08/lab.md` with `read_page`;
+- wrote three questions, and all three were accepted by `check_question` on the first try;
+- graded the student's letters (A, C, B, given in the prompt in advance) with `grade_answer`: 2 of 3, with the quote for the miss;
+- tried `save_result`, which did not run.
+
+The questions, the quote check and the grading all happened live, in one server process. The session that ran it chose the student's letters; the transcript's header says so.
+
+**What it showed that our tests had not:**
+- **A non-interactive resume starts a new server.** The first attempt asked one question per turn, with `claude -p --resume` for each answer. Each resume started a new copy of `server.py`, so the q1 accepted in turn 1 was gone, and `grade_answer` refused it ("q1 was never accepted by check_question in this session"). The model said so plainly instead of inventing a grade. Our design keeps a session's questions in one process (spec, behavior 7). An interactive Claude Code session keeps that process, so this concerns only how the run was made.
+- **The hook failed on Windows, and blocked by accident.** Its command was `python "$CLAUDE_PROJECT_DIR/.claude/hooks/ask_before_save.py"`. In this session the variable expanded to nothing, so Python looked for `C:\.claude\hooks\ask_before_save.py`. It exited with code 2 ("file not found"), and code 2 is the one Claude Code treats as "block this tool". The save was stopped, and `pending.jsonl` was untouched, but by luck rather than by design. The command is now `python .claude/hooks/ask_before_save.py`, relative to the project folder where hooks run, with a test that it needs no shell variable (committed failing first). Spec, Claude Code host, amended December 6.
+
+**Cost:** Claude Code's own estimates for the three runs were $0.160, $0.176 and $0.234. It reported the model as unrecognized, so it was guessing the price. The OpenRouter key's real usage for that UTC day was **$0.297**. That figure includes these runs and the second eval run ($0.0356), so these runs cost at most about **$0.26**.
