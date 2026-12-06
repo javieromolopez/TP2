@@ -97,9 +97,18 @@ def resolve_page(root: Path, path: str) -> Path:
             or not (parts[0] in ("weeks", "assignments") and len(parts) > 1 or p == "syllabus.md")):
         raise ToolError(f"{path!r}: {OUT_OF_SCOPE}")
     full = (root / p).resolve()
-    if not full.is_relative_to(root.resolve()):
+    if not lands_in_scope(root, full):
         raise ToolError(f"{path!r}: {OUT_OF_SCOPE}")
     return full
+
+
+def lands_in_scope(root: Path, full: Path) -> bool:
+    """Where a path really points, links followed, must itself be a page in scope (behavior 2):
+    a .md file under weeks/ or assignments/, or syllabus.md, inside COURSE_REPO."""
+    base = root.resolve()
+    full = full.resolve()
+    return full.suffix == ".md" and (full == base / "syllabus.md" or full.is_relative_to(base / "weeks")
+                                     or full.is_relative_to(base / "assignments"))
 
 
 def page_title(text: str, fallback: str) -> str:
@@ -111,10 +120,11 @@ def page_title(text: str, fallback: str) -> str:
 
 def pages_in_scope(root: Path) -> list[str]:
     """Every page the scope rule allows, as relative paths, sorted: syllabus.md, weeks/, assignments/."""
-    found = ["syllabus.md"] if (root / "syllabus.md").is_file() else []
+    syllabus = root / "syllabus.md"
+    found = ["syllabus.md"] if syllabus.is_file() and lands_in_scope(root, syllabus) else []
     for folder in ("weeks", "assignments"):
         for f in (root / folder).rglob("*.md") if (root / folder).is_dir() else []:
-            if f.is_file() and f.resolve().is_relative_to(root.resolve()):
+            if f.is_file() and lands_in_scope(root, f):
                 found.append(f.relative_to(root).as_posix())
     return sorted(found)
 
@@ -184,12 +194,13 @@ def search_course(
             low = (heading + " " + body).lower()
             score = sum(len(re.findall(rf"\b{re.escape(w)}\b", low)) for w in words)
             if score:
-                first = min((low.find(w) for w in words if w in low), default=0)
+                hits = [m.start() for w in words if (m := re.search(rf"\b{re.escape(w)}\b", low))]
+                first = min(hits, default=0)
                 snippet = " ".join((heading + " " + body)[max(0, first - 60):first + 140].split())
                 results.append({"path": path, "heading": heading, "snippet": snippet, "score": score})
     results.sort(key=lambda r: (-r["score"], r["path"]))
     if not results:
-        return {"results": [], "note": f"no page mentions {query}"}
+        return {"results": [], "note": f"no page mentions {query}", **provenance(root)}
     return {"results": results[:limit], **provenance(root)}
 
 
