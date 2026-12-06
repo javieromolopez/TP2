@@ -25,7 +25,7 @@ from mcp.server.mcpserver.exceptions import ToolError
 from pydantic import BaseModel, ConfigDict, Field
 
 HERE = Path(__file__).resolve().parent
-PINNED = "628c630"
+PINNED = "8f67c70"
 MAX_PAGE = 20_000
 
 log = logging.getLogger("course")       # stderr; stdout belongs to the protocol

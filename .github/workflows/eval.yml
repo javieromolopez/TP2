@@ -1,0 +1,69 @@
+# The Maintain stage (Week 11): when the server, the agent or the eval changes, run the no-key tests,
+# and only after they pass, the five-task billed eval. Shape copied from the course's
+# .github/workflows/eval.yml; paths and commands are ours.
+#
+# The key: Settings > Secrets and variables > Actions > New repository secret, named
+# OPENROUTER_API_KEY. A key made for this purpose only, with a monthly limit of a dollar or two and
+# an expiry date. This workflow never prints it. Without the secret the eval job says so and passes.
+#
+# "Run workflow" on the Actions tab takes a model name and the number of cases that must pass.
+name: eval
+on:
+  push:
+    branches: [main]
+    paths: ["server.py", "agent.py", "eval.py", "app.py", "requirements.txt", "tests/**", ".github/workflows/eval.yml"]
+  pull_request:                             # every pull request: the no-key tests are free
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "OpenRouter model to evaluate"
+        default: "minimax/minimax-m3"
+      min:
+        description: "Cases that must pass (of 5)"
+        default: "4"
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python -m pytest -q              # no key, no network: the fixture course, a scripted model
+  eval:
+    needs: tests                             # no billed call until the free checks pass
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4            # the course pages at server.PINNED (8f67c70); move both together
+        with:
+          repository: kousen/ai-integration-course
+          ref: 8f67c708f42260a94170b7f3f705ba3b4d680d50
+          path: course
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - name: Five tasks, checked in code
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          COURSE_REPO: ${{ github.workspace }}/course
+          MODEL: ${{ inputs.model || 'minimax/minimax-m3' }}
+          MIN: ${{ inputs.min || '4' }}
+        run: |
+          if [ -z "$OPENROUTER_API_KEY" ]; then
+            echo "::warning::OPENROUTER_API_KEY is not a secret in this repository, so the billed eval did not run."
+            exit 0
+          fi
+          python eval.py --model "$MODEL" --min "$MIN"
+      - uses: actions/upload-artifact@v4     # the traces behind the table, for reading a FAIL
+        if: always()
+        with:
+          name: eval-traces
+          path: eval-traces/
+          if-no-files-found: ignore

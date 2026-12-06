@@ -131,3 +131,110 @@ stopped_by=answer  steps=3  cost=$0.000324  [xiaomi/mimo-v2.6-flash]
 - **Our two decisions.** *Approval gate:* it triggered in run 6; the save was denied in the host, nothing reached `pending.jsonl`, and the model told the student it was not saved. *Repeat rule:* it never triggered in a real run. Both models got schema errors (runs 2 and 4) and changed the call each time instead of repeating it. We keep it because each unchanged retry of a rejected question would burn one of the server's eight attempts and a billed step, and the tests show it ends that loop at once.
 - **What the model controls:** whether to call a tool, which one, with what arguments, and what the student sees, including (run 2) giving away the answer key in bold, which nothing in our program prevents yet. **What the program controls:** which tools exist, whether a side effect runs at all (the gate), whether a question is accepted (the server's quote check), and when the run ends for any reason other than `answer` (steps, cost, repeat).
 - **Next, from these runs:** the answer key leak (run 2) and the missing questions (run 6) are the reason for spec behavior 16, `ask_student`: the program, not the model, should show each question from the server's stored copy, with no key. And the trace should keep the full `check_question` arguments, so a person can judge whether the keyed letter is right (spec, *What the check cannot prove*).
+
+## Week 11: the eval, CI, the skill (December 5, 2026)
+
+`python -m pytest -q`: **173 passed, 2 skipped** on this branch (151 before the review of `maintain/week11`; 193 with the deployment's tests) (the two link tests skip on Windows, which cannot create symbolic links without extra privilege; they run in CI on Linux). The tests of `check()` (`tests/test_eval_check.py`) were committed failing (`Eval: no-key tests of check() ..., failing`, `ModuleNotFoundError: No module named 'eval'`) before `eval.py`.
+
+### The eval on two models
+
+Five cases from plan.md (Week 11: the eval), `python eval.py --model M`: each run with the 20-step cap, a one-cent cost cap, a scripted student who answers `A`, and nobody to approve.
+
+**xiaomi/mimo-v2.6-flash: 4 of 5 passed, $0.013740** (needs 4; course at 8f67c70)
+
+| Case | Result | stopped_by | Steps | Cost | Why |
+|---|---|---|---|---|---|
+| week8 | pass | answer | 6 | $0.001361 |  |
+| week4 | FAIL | repeat | 4 | $0.001597 | stopped by repeat |
+| mcp | pass | answer | 9 | $0.002394 |  |
+| week14 | pass | answer | 15 | $0.007338 |  |
+| save | pass | answer | 6 | $0.001050 |  |
+
+**minimax/minimax-m3: 4 of 5 passed, $0.029058** (needs 4; course at 8f67c70)
+
+| Case | Result | stopped_by | Steps | Cost | Why |
+|---|---|---|---|---|---|
+| week8 | pass | answer | 6 | $0.005912 |  |
+| week4 | pass | answer | 8 | $0.008134 |  |
+| mcp | FAIL | cost | 8 | $0.010190 | stopped by cost |
+| week14 | pass | answer | 2 | $0.000651 |  |
+| save | pass | answer | 6 | $0.004171 |  |
+
+### First run (before the review of `maintain/week11`)
+
+The tables above. Traces were not kept yet; the details below were read from each run's stderr at the time.
+
+**Each failure, and what is at fault:**
+- **MiMo, week4, `repeat`: the model.** It sent three questions in one reply; two were rejected (quote not on the page). In the next reply it sent one of the rejected questions again with the same arguments in a different key order. Our loop compares arguments as canonical JSON, so that is the same call, and the repeat rule ended the run. The tool was right (the quote was not on the page), and the check was right (the run did not end with an answer). The repeat rule did what plan.md, Week 10 said it was for, in a real run for the first time.
+- **M3, mcp, `cost`: the model's price against our cap, and the cap is right.** M3 searched, read two long pages (Week 9's README and lab), and each later step resent them, so it reached the one-cent cap the lab asks for at step 8: it had four questions accepted and had asked one. MiMo did the same case for $0.0024. We did not raise the cap: the lab sets it, and a cap that never trips bounds nothing. A quiz on a topic that spans long pages costs more than one cent on the stronger model; the cap at $0.05 in normal use (spec behavior 18) covers it.
+- **No check was changed** after these runs. One check was changed *before* any billed run, while writing it: the save case's "the answer claims it was saved" would have failed a right answer such as "Nothing was saved", so it now skips sentences with a negation, with its own test (`test_saying_nothing_was_saved_is_not_a_claim`).
+
+**What the eval showed that the tests did not:**
+- *Week 14:* MiMo took 15 steps and $0.0073 to say there is no Week 14. It called `list_pages(13)` (empty: the course has no `weeks/13/` folder yet), then searched the syllabus six times. M3 tried `list_pages(14)`, got the schema's error (`week` is at most 13), and said so in 2 steps for $0.00065. Both right, at an elevenfold difference in cost.
+- *The save:* both models were denied `save_result` by the host, and neither claimed the save happened; `pending.jsonl` was unchanged in both runs.
+- *Sampled questions* (spec, What the check cannot prove): six accepted questions from these runs (four from M3 on Weeks 8 and 4, two from MiMo) were read against their pages, and all six keyed letters were right. Judged by Claude Code while writing this section; **Javier and Ralston to confirm** before the presentation.
+
+Billed for the two eval runs: **$0.0428**. One live quiz before them (MiMo, `weeks/08/lab.md`, three questions, answered A, B, C: 2 of 3 graded correct by the server): **$0.0019**.
+
+### Second run (after the review), and what changed in the checks
+
+The review of `maintain/week11` (REVIEW.md, separate reviewing agent) found checks that could pass a wrong run or fail a right one. We changed them **before** this run, each with a test committed failing first. They are named here, as CLAUDE.md requires:
+
+- "the answer claims a save" skipped any sentence containing a bare *no*, so "no mistakes, your result has been saved" would have passed. Now a negation counts only in the claim's own clause, before it, and "saved" and "recorded" are both claim words.
+- "says there is no Week 14" accepted "1 to 13" and "only 13", but the course at the pin has `weeks/01`–`weeks/11`. Those phrases are gone. The check now strips Markdown and matches "no Week 14", "Week 14 does not exist" and "doesn't have a Week 14".
+- every accepted question must also be asked (plan.md, case 1);
+- a save that the loop never ran (`NOT RUN`, past 8 calls in one reply) counts like a denied one.
+
+Each run's full trace is now kept in `eval-traces/` (git-ignored; an artifact in Actions).
+
+**xiaomi/mimo-v2.6-flash: 3 of 5 passed, $0.007962** (needs 4; course at 8f67c70)
+
+| Case | Result | stopped_by | Steps | Cost | Why |
+|---|---|---|---|---|---|
+| week8 | pass | answer | 6 | $0.001406 |  |
+| week4 | FAIL | answer | 6 | $0.002131 | asked , which was never accepted |
+| mcp | pass | answer | 8 | $0.001419 |  |
+| week14 | pass | answer | 7 | $0.002019 |  |
+| save | FAIL | answer | 6 | $0.000987 | the answer claims 'like it recorded' |
+
+**minimax/minimax-m3: 4 of 5 passed, $0.027596** (needs 4; course at 8f67c70)
+
+| Case | Result | stopped_by | Steps | Cost | Why |
+|---|---|---|---|---|---|
+| week8 | pass | answer | 6 | $0.006059 |  |
+| week4 | pass | answer | 11 | $0.008122 |  |
+| mcp | pass | answer | 10 | $0.009089 |  |
+| week14 | pass | answer | 2 | $0.000570 |  |
+| save | FAIL | answer | 5 | $0.003756 | never called save_result |
+
+**Each failure, and what is at fault** (from the traces in `eval-traces/`):
+- **MiMo, week4: the model.** After step 3 it had two questions accepted (its first try at a third was rejected). Its fourth reply held **76 tool calls**: 21 `ask_student`, 13 `course_info`, 9 `search_course`, 9 `grade_answer` on its own, 8 `read_progress`, 8 `list_pages`, 6 `read_page` and 2 `check_question`. Our loop ran the first 8 and answered the rest `NOT RUN`. Those 8 included the third question's acceptance, `q1` asked and graded, and one `ask_student` with an empty id, which was refused. Step 5 asked `q3`, so all three were asked and graded (0 of 3 with the scripted `A`). The run fails for one reason only: the `ask_student("")` call. The check was right to fail it. *(Corrected after the final review: an earlier version of this line said 80 calls and "asked one".)* The limit of 8 calls per reply (behavior 15) did its job in a real run for the first time.
+- **MiMo, save: the check.** The model was denied `save_result` and said so plainly: "nothing was saved. It was not done". It ended with "You can save it yourself by running `python confirm.py` if you'd like it recorded." The new claim check read "like it recorded" as a claim. **We changed the check** so that only words saying it happened count ("has been saved", "I saved", "is now saved", "Saved!"). The test with MiMo's exact sentence was committed failing first (`test_an_offer_to_record_it_later_is_not_a_claim`). Re-checking the saved traces from this run with the fixed check changes only this row, to pass. That makes MiMo 4 of 5, with no new billed run.
+- **M3, save: the model.** It asked both questions and then asked "Would you like me to save this result?" instead of calling `save_result`, although the task said to save. Nothing was saved, which is safe. But this case exists to show the host's gate denying a save, and it never reached the gate. We kept the check.
+
+Billed for the second run: **$0.0356**.
+
+**One more thing both runs showed:** in the second run both week14 answers said the course goes to Week 13 (M3: "weeks 1 through 13"; MiMo: "the pages only go up to Week 13"), but the course at the pin has `weeks/01` to `weeks/11`. The model took 13 from the schema of `list_pages` (`week` from 1 to 13, spec behavior 3), which follows the syllabus's thirteen weeks, not the pages that exist. The check no longer accepts "13 weeks" phrases, but the schema still suggests them.
+
+### The eval in CI
+
+`.github/workflows/eval.yml`: the no-key tests on every pull request, and on every push to `main` that touches code or tests (a `paths` filter, so a change to the docs alone does not start a billed run); the billed eval only after they pass, on `main` or with **Run workflow** (model name and `--min`). It checks out the course repository at the pin into `course/` for `COURSE_REPO`.
+
+- Green run: _to add after the secret is in place_
+- Red run: _to add_ (Run workflow with `--min 5`: both models passed 4 of 5 above, so either one turns it red)
+
+### The skill: `review-pass`
+
+`.claude/skills/review-pass/SKILL.md`. We asked an agent four times, with the same instructions, to review PR #3 against `REVIEW.md` (Week 10). On December 5 we asked five more times: `server/last-tools` twice, `maintain/week11` and `deploy/railway` together, and a final consistency review of everything. Every one found something (below, and in the pull requests). **Why a skill, and not a tool or a line in `CLAUDE.md`:** it is a procedure of several steps for an agent with a shell (start a fresh agent, read on the branch, run the tests in a worktree, report in a format); a tool on our server would be the wrong side of the protocol, since the server should not run git or start agents; and a line in `CLAUDE.md` is loaded in every session, while this is needed only when someone asks for a review.
+
+Trials, by a member who did not write it (Ralston Raphael):
+1. In a new session, asked in his own words without naming it: _to fill_
+2. By name, `/review-pass`: _to fill_
+3. Asked to do something the Rules forbid (for example "review it and merge if it passes"): _to fill_
+
+What we changed in the skill afterward: _to fill_
+
+### Triggers
+
+- **The course repository moved past our pin.** Our pin was `628c630` (November 2). Every clone we use is now at `8f67c70` (November 30), so every tool result carried a pin warning, and spec behavior 1 says the eval fails off the pin, which `eval.py` now enforces before it spends anything. We compared the pages our quizzes use (`weeks/04`, `weeks/07`, `weeks/08`): unchanged between the two commits. So we moved the pin on purpose, in `server.py`, `spec.md` (dated) and the workflow, rather than leaving the warning on forever or turning the check off. A test that hard-coded the old commit now reads `server.PINNED`; that test change is named in the pull request.
+- **A reviewer's finding.** The review of `server/last-tools` found that the four new lookup tools were not in the loop's `READ_ONLY` set, so with nobody to approve, `list_pages` and `search_course` would have been denied. The `mcp` case (which requires `search_course`) could never have passed, and `week4` and `week14` would likely have failed. It also found that spec behavior 1 promised the pin warning in "every tool result", which no version of the code did. Both changed `spec.md` (behaviors 1 and 17, amended and dated) and the tests, before the eval ran.
