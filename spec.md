@@ -78,8 +78,8 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 **The materials and their scope**
 1. **The pin is checked, not assumed.** At startup the server reads `COURSE_REPO`'s current commit. `course_info()` returns `{"repo", "commit", "pinned", "matches_pin": bool, "pages": n}`. A mismatch is reported in every tool result as `"warning": "course repo is at <x>, pinned <y>"`; it does not stop the server. The eval fails if `matches_pin` is false.
 2. **Only pages in scope are ever read:** `.md` files under `weeks/` and `assignments/`, plus `syllabus.md`. A `path` is accepted only if it is relative, contains no `..`, has no drive letter or leading `/`, ends in `.md`, and resolves inside `COURSE_REPO` to one of those files. Anything else returns `{"error": "path is outside the course pages; use list_pages to see what exists"}` without opening a file.
-3. **`list_pages(week: int | None)`** returns `[{"path", "title"}]`, with the title taken from the first `#` heading. `week` must be an integer from 1 to 13; for Week 8 it returns the files under `weeks/08/`.
-4. **`search_course(query: str, limit: int = 5)`**: `query` must have 2 to 200 characters and `limit` must be from 1 to 10. Search is case-insensitive keyword scoring by section (`##` headings). It returns `[{"path", "heading", "snippet", "score"}]`, or `{"results": [], "note": "no page mentions <query>"}`.
+3. **`list_pages(week: int | None)`** returns `{"pages": [{"path", "title"}]}`, with the title taken from the first `#` heading, and a `note` when the list is empty. `week` must be an integer from 1 to 13; for Week 8 it returns the files under `weeks/08/`. *Amended December 5, 2026, for 3, 4 and 10:* each list is wrapped in an object, because the SDK returns a bare list as one content item per element and both hosts read a result's first item.
+4. **`search_course(query: str, limit: int = 5)`**: `query` must have 2 to 200 characters and `limit` must be from 1 to 10. Search is case-insensitive keyword scoring by section (`##` headings). It returns `{"results": [{"path", "heading", "snippet", "score"}]}`, or `{"results": [], "note": "no page mentions <query>"}`.
 5. **`read_page(path: str)`** returns `{"path", "title", "text", "commit"}`. Pages longer than 20,000 characters return the first 20,000 with `"truncated": true`.
 
 **The question check: the program decides**
@@ -101,7 +101,7 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 
 **Progress: one gated side effect**
 
-10. **`read_progress(limit: int = 5)`** returns the last `limit` sessions from `STUDY_LOG` (`limit` from 1 to 20), or an empty list if the file does not exist.
+10. **`read_progress(limit: int = 5)`** returns `{"sessions": [...]}`, the last `limit` sessions from `STUDY_LOG` (`limit` from 1 to 20), oldest first, or an empty list if the file does not exist. A line that is not JSON is skipped.
 11. **`save_result(topic, score, total, missed)` records a request; it does not save.** The server cannot ask the student, so it appends one JSON line to `STUDY_PENDING`: `{"id", "when", "topic", "score", "total", "missed": [question ids], "commit"}` and returns `{"saved": false, "pending": true, "pending_id", "note"}`. `score` and `total` are integers with 0 ≤ score ≤ total ≤ 8; `topic` has 1 to 100 characters. A `missed` id the server never accepted is a normal result (`{"pending": false, "unknown_ids": [...]}`) and nothing is written. `STUDY_LOG` changes only when a person runs `python confirm.py` and answers `y` to that request. Writing `STUDY_PENDING` is the server's only write.
 12. **Every tool validates in code; problems come back as results the model can read.**
     - Bad types, missing arguments, and out-of-range lengths or numbers are rejected by the schema (built from the type hints) before our function runs: an error result (`is_error`).
