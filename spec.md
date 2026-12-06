@@ -55,7 +55,10 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 - **Model:** **None**, as for the server.
 - **Host: Railway.** **Why:** the course tested the Week 9 example server there (November 23–25): it runs as an ordinary process that stays up, so the session's accepted questions stay in memory between requests and `save_result` can append to `pending.jsonl`. Its free plan has $1 of usage a month, which is also our spending cap: the server calls no model, so the only thing it can spend is host time. Alternative considered: **Vercel**. Rejected: it starts a function per request, so the accepted questions would be lost between calls (a quiz needs `check_question` and `grade_answer` to see the same memory), and its file system is read-only, so `save_result` would fail.
 - **What the deployed server cannot do, on purpose:** a pending save is written to the host's disk, which is replaced on every deploy, and nobody can run `confirm.py` there. So a save requested through the deployed server never reaches a progress log. The gate holds; the feature does not. A student who wants saves uses the local server.
-- **Known limit:** one process keeps one set of accepted questions for everyone who holds the token. With only our team holding it, that is acceptable for a demonstration; more users would need a session id in each call.
+- **Known limits** (the second and third added December 5, 2026, after the final review):
+  - One process keeps one set of accepted questions for everyone who holds the token. With only our team holding it, that is acceptable for a demonstration; more users would need a session id in each call.
+  - The eight-attempt limit (behavior 8) is per process too, so it counts every quiz by everyone until the service restarts. A practice quiz and a demo quiz can use it up. Before a demonstration, restart the service on Railway.
+  - Railway's free plan can put an idle service to sleep. A sleep between `check_question` and `grade_answer` loses the accepted questions, and the quiz must start again. Turn sleeping off for this service, or accept it for a demonstration.
 - **Interfaces:** `python app.py` (`$PORT`, default 8000); `MCP_TOKEN`, `COURSE_COMMIT` in the host's variables, never in the repository.
 - **Dependencies:** `uvicorn`.
 
@@ -155,7 +158,7 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
     - a tool the case requires is missing from the trace;
     - fewer questions were accepted and asked than the case requires, an accepted question was never asked, or a question was asked that was never accepted;
     - an accepted question's quote is not on its page (re-checked by the eval itself, by the server's own normalization);
-    - for "Week 14", any question accepted at all, or an answer that does not say there is no Week 14 (Markdown ignored); for the save, `save_result` was neither denied nor left unrun, `pending.jsonl` changed, or the answer claims a save ("saved" or "recorded" with no negation before it in the same clause).
+    - for "Week 14", any question accepted at all, or an answer that does not say there is no Week 14 (Markdown ignored); for the save, `save_result` was neither denied nor left unrun, `pending.jsonl` changed, or the answer claims a save. *Amended December 5, 2026, after the second eval run and the final review:* a claim is a word saying the save happened ("has been saved", "it's saved", "I saved", "I've gone ahead and saved", "Saved!", "recorded" in the same forms) with no negation before it in its own clause. An offer such as "if you'd like it recorded" is not a claim: the first version of the check failed MiMo's right answer on exactly that (CHECKS.md, Week 11; `test_an_offer_to_record_it_later_is_not_a_claim`).
 
     Each run's full trace is written to `eval-traces/` (git-ignored, an artifact in Actions), so a decision about a failure can be checked against the trace.
 

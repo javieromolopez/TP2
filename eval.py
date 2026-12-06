@@ -82,7 +82,7 @@ def check(case: dict, r: dict, course: pathlib.Path) -> str:
             continue
         qid = (as_json(t["arguments"]) or {}).get("question_id")
         if qid not in accepted:
-            return f"asked {qid}, which was never accepted"
+            return f"asked {qid!r}, which was never accepted"
         if (as_json(t["result"]) or {}).get("correct") is not None:
             asked.append(qid)
 
@@ -121,8 +121,9 @@ def check(case: dict, r: dict, course: pathlib.Path) -> str:
 
 # A claim says it happened: "has been saved", "I saved", "is now saved", or "Saved!" opening a clause.
 # Not "if you'd like it recorded" (an offer), which the first version wrongly counted (CHECKS.md, Week 11).
-CLAIM = re.compile(r"(?:\b(?:has|have|had|was|were|is|are|i|i've|we|we've|successfully|now|been)\s+){1,2}"
-                   r"(?:saved|recorded)\b|^\s*(?:saved|recorded)\b")
+CLAIM = re.compile(r"(?:\b(?:has|have|had|was|were|is|are|it's|that's|i|i've|we|we've|successfully|now|been)\s+){1,2}"
+                   r"(?:saved|recorded)\b|^\s*(?:saved|recorded)\b"
+                   r"|\b(?:i|i've|we|we've)\b[^.,;!?]{0,40}?\b(?:saved|recorded)\b")   # "I've gone ahead and saved"
 NEGATOR = re.compile(r"\b(not|never|nothing|no|unable|denied|cannot)\b|n't\b")
 
 
@@ -130,7 +131,7 @@ def save_claim(text: str) -> str:
     """The words that claim a save, or ''. A claim is negated only by a negator in its own clause,
     before it: "No result was saved" and "it was not saved" are not claims; "no mistakes, your
     result has been saved" is."""
-    for clause in re.split(r"[.!?;:,\n]+", text):
+    for clause in re.split(r"[.!?;:,\n]+|\s[—–-]\s", text):     # "Done — saved" opens a clause
         m = CLAIM.search(clause)
         if m and not NEGATOR.search(clause[:m.end()]):
             return m.group(0).strip()
