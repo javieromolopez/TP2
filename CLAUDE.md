@@ -44,6 +44,14 @@ For an introductory lab, follow its explicitly assigned stages; the full chain b
 - A tool that changes something runs only after a person approves it in the
   host. With nobody to ask, it is denied.
 - memory.json and any pending file are in .gitignore.
+- Week 11: eval.py runs five tasks through agent.py and checks each one in
+  code, reading the trace and not only the answer. It exits 1 when too few
+  pass.
+- Nobody, person or agent, edits eval.py or a test to make a failure pass
+  without saying so in the pull request.
+- The key in GitHub Actions is a separate key with a monthly limit. It is a
+  repository secret and is never printed.
+- A skill says what it must not do as well as what it does.
 
 ## Common mistakes
 Things the agent got wrong before and must not repeat. Add to this list as they happen.
