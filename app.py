@@ -33,7 +33,12 @@ if not TOKEN:
     raise SystemExit("MCP_TOKEN is not set: the deployed server refuses to start without a bearer token.")
 
 
-def fetch_course(commit: str, dest: Path, opener=urllib.request.urlopen) -> Path:
+def open_url(url: str):
+    """GitHub's archive, with a timeout: a stalled download must fail, so the host restarts it."""
+    return urllib.request.urlopen(url, timeout=60)
+
+
+def fetch_course(commit: str, dest: Path, opener=open_url) -> Path:
     """Download the course repository at `commit` as GitHub's archive and unpack it under `dest`.
     The archive has no .git folder, so the commit it holds (the top folder's name) is written to
     .git/HEAD, which is what server.current_commit reads: course_info then reports the pin honestly."""
@@ -41,14 +46,16 @@ def fetch_course(commit: str, dest: Path, opener=urllib.request.urlopen) -> Path
     dest.mkdir(parents=True, exist_ok=True)
     with opener(url) as response, tarfile.open(fileobj=response, mode="r|gz") as tar:
         tar.extractall(dest, filter="data")              # "data" refuses absolute paths, .. and links out
-    top = next(p for p in dest.iterdir() if p.is_dir() and p.name.startswith("ai-integration-course-"))
+    top = next((p for p in dest.iterdir() if p.is_dir() and p.name.startswith("ai-integration-course-")), None)
+    if top is None:
+        raise RuntimeError(f"{url} did not hold an ai-integration-course-<commit> folder")
     (top / ".git").mkdir(exist_ok=True)
     (top / ".git" / "HEAD").write_text(top.name.removeprefix("ai-integration-course-") + "\n", encoding="utf-8")
     log.info("course pages from %s at %s", REPO, top.name)
     return top
 
 
-def prepare_course(opener=urllib.request.urlopen) -> Path:
+def prepare_course(opener=open_url) -> Path:
     """The clone if there is one (COURSE_REPO, or the sibling folder); otherwise the archive at the pin."""
     root = server.course_root()
     if root is not None:
@@ -76,6 +83,9 @@ class BearerToken:
         await self.app(scope, receive, send)
 
 
+# At import, not under __main__: `uvicorn app:app` imports this module and never runs __main__.
+COURSE = prepare_course()
+
 # host="0.0.0.0": with the default, 127.0.0.1, the SDK rejects requests addressed to a public hostname.
 app = server.mcp.streamable_http_app(stateless_http=True, json_response=True, host="0.0.0.0")
 app.add_middleware(BearerToken)
@@ -83,5 +93,4 @@ app.add_middleware(BearerToken)
 if __name__ == "__main__":
     import uvicorn
     logging.basicConfig(level=logging.INFO, stream=sys.stderr)
-    prepare_course()
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))

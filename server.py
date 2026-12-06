@@ -191,12 +191,12 @@ def search_course(
     results = []
     for path in pages_in_scope(root):
         for heading, body in sections(read_text(root, path)):
-            low = (heading + " " + body).lower()
-            score = sum(len(re.findall(rf"\b{re.escape(w)}\b", low)) for w in words)
-            if score:
-                hits = [m.start() for w in words if (m := re.search(rf"\b{re.escape(w)}\b", low))]
-                first = min(hits, default=0)
-                snippet = " ".join((heading + " " + body)[max(0, first - 60):first + 140].split())
+            section = heading + " " + body
+            found = [re.compile(rf"\b{re.escape(w)}\b", re.IGNORECASE) for w in words]
+            score = sum(len(f.findall(section)) for f in found)
+            if score:                                 # positions in the original text, so the snippet lines up
+                first = min((m.start() for f in found if (m := f.search(section))), default=0)
+                snippet = " ".join(section[max(0, first - 60):first + 140].split())
                 results.append({"path": path, "heading": heading, "snippet": snippet, "score": score})
     results.sort(key=lambda r: (-r["score"], r["path"]))
     if not results:
@@ -324,6 +324,9 @@ def read_progress(limit: Annotated[int, Field(ge=1, le=20, description="How many
         lines = log_path().read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
         return {"sessions": []}
+    except (OSError, UnicodeDecodeError) as e:
+        raise ToolError(f"could not read the progress log ({e.__class__.__name__}); "
+                        "the student should check STUDY_LOG") from e
     sessions = []
     for line in lines:
         try:

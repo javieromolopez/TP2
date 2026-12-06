@@ -3,6 +3,7 @@ it, and fetching the course pages on a host that has no clone. No key, no networ
 """
 import io
 import json
+import os
 import sys
 import tarfile
 
@@ -113,7 +114,7 @@ def test_fetch_course_refuses_a_path_that_escapes(monkeypatch, tmp_path):
         info.size = 1
         tar.addfile(info, io.BytesIO(b"x"))
     bad.seek(0)
-    with pytest.raises(Exception):
+    with pytest.raises(tarfile.FilterError):
         app.fetch_course("8f67c70", tmp_path / "dest", opener=lambda url: bad)
     assert not (tmp_path / "escaped.md").exists()
     sys.modules.pop("app", None)
@@ -122,4 +123,46 @@ def test_fetch_course_refuses_a_path_that_escapes(monkeypatch, tmp_path):
 def test_a_host_with_a_clone_downloads_nothing(monkeypatch, course):
     app = load_app(monkeypatch)
     assert app.prepare_course(opener=lambda url: pytest.fail("downloaded with a clone present")) == course
+    sys.modules.pop("app", None)
+
+
+
+# ---- review of deploy/railway ---------------------------------------------------------------------
+def test_a_host_with_no_clone_downloads_the_pin_and_points_the_server_at_it(monkeypatch, tmp_path):
+    app = load_app(monkeypatch)
+    monkeypatch.setenv("COURSE_REPO", str(tmp_path / "no-clone-here"))
+    monkeypatch.delenv("COURSE_COMMIT", raising=False)
+    urls = []
+    root = app.prepare_course(opener=lambda url: urls.append(url) or archive({"syllabus.md": "# S\n"}))
+    assert urls == [f"https://github.com/kousen/ai-integration-course/archive/{app.server.PINNED}.tar.gz"]
+    assert os.environ["COURSE_REPO"] == str(root) and (root / "syllabus.md").exists()
+    sys.modules.pop("app", None)
+
+
+def test_an_archive_without_the_course_folder_is_a_clear_error(monkeypatch, tmp_path):
+    app = load_app(monkeypatch)
+    data = io.BytesIO()
+    with tarfile.open(fileobj=data, mode="w:gz") as tar:
+        info = tarfile.TarInfo("something-else/README.md")
+        info.size = 1
+        tar.addfile(info, io.BytesIO(b"x"))
+    data.seek(0)
+    with pytest.raises(RuntimeError, match="archive/8f67c70.tar.gz"):
+        app.fetch_course("8f67c70", tmp_path, opener=lambda url: data)
+    sys.modules.pop("app", None)
+
+
+def test_the_course_is_prepared_when_the_app_is_imported(monkeypatch, course):
+    """uvicorn app:app imports the module and never runs __main__, so preparing must happen at import."""
+    app = load_app(monkeypatch)
+    assert app.COURSE == course
+    sys.modules.pop("app", None)
+
+
+def test_the_download_has_a_timeout(monkeypatch):
+    app = load_app(monkeypatch)
+    seen = {}
+    monkeypatch.setattr(app.urllib.request, "urlopen", lambda url, timeout=None: seen.update(timeout=timeout))
+    app.open_url("https://example.invalid/x")
+    assert seen["timeout"] == 60
     sys.modules.pop("app", None)

@@ -231,18 +231,36 @@ def ask_person(name, args) -> bool:
 
 
 def keyboard_student(question: str) -> str:
-    """The student at the keyboard: shown the question, asked until the answer is A to D.
-    EOFError (nobody there) goes up to ask_student, which says so to the model."""
+    """The student at the keyboard: shown the question, one answer read. ask_student checks it and
+    asks again (ASK_TRIES in all). EOFError (nobody there) goes up to ask_student, which says so."""
     print(question)
-    while (letter := input("Your answer (A-D): ").strip().upper()) not in ("A", "B", "C", "D"):
-        print("Please type A, B, C or D.")
-    return letter
+    return input("Your answer (A, B, C or D): ")
 
 
 def bearer_headers() -> dict:
     """The deployed server's token (intent/deployment.md), from this host's environment, if set."""
     token = os.environ.get("MCP_TOKEN")
     return {"Authorization": f"Bearer {token}"} if token else {}
+
+
+def refused(e: BaseException) -> bool:
+    """True if the server answered with a protocol error, which is how a 401 reaches the client.
+    Errors raised inside the client arrive wrapped in groups, so look through them."""
+    from mcp import MCPError
+    inner = getattr(e, "exceptions", None)
+    return any(refused(x) for x in inner) if inner else isinstance(e, MCPError)
+
+
+def token_refused(url: str) -> bool:
+    """Ask the server once, directly, whether it refuses our token: a 500 also arrives as a protocol
+    error, and only a 401 means MCP_TOKEN is missing or wrong."""
+    import httpx2
+    try:
+        r = httpx2.post(url, headers={**bearer_headers(), "accept": "application/json, text/event-stream"},
+                        json={"jsonrpc": "2.0", "id": 0, "method": "tools/list"}, timeout=15)
+    except Exception:
+        return False
+    return r.status_code == 401
 
 
 def server_target(server: str | None):
@@ -280,8 +298,8 @@ if __name__ == "__main__":
         r = asyncio.run(run(a.task, a.model, server_target(a.server), max_steps=a.max_steps, max_cost=a.max_cost,
                             approve=ask_person if a.approve else None, student=keyboard_student))
     except Exception as e:
-        if a.server and a.server.startswith("http"):       # a 401 surfaces as a connection error
-            sys.exit(f"{a.server} refused the connection ({type(e).__name__}). A deployed server does this "
-                     "when MCP_TOKEN is missing or wrong: set it to the value the server was started with.")
+        if a.server and a.server.startswith("http") and refused(e) and token_refused(a.server):
+            sys.exit(f"{a.server} answered 401: MCP_TOKEN is missing or wrong. Set it to the value the "
+                     "server was started with.")
         raise
     print(f"\n{r['answer']}\n\nstopped_by={r['stopped_by']}  steps={r['steps']}  cost=${r['cost']:.6f}  [{a.model}]")
