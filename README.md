@@ -82,9 +82,10 @@ Every billed call so far, all through OpenRouter. The server itself calls no mod
 | Nov 30 | Week 10: run 4, cost lost in the crash (estimated from its steps) | ~$0.0010 |
 | Nov 30 | Week 10: one MiMo run after the review fixes | $0.0007 |
 | Dec 5 | One live quiz with `ask_student` (MiMo) | $0.0019 |
-| Dec 5 | The eval, both models (CHECKS.md, Week 11) | $0.0428 |
+| Dec 5 | The eval, both models, first run (CHECKS.md, Week 11) | $0.0428 |
 | Dec 5 | One quiz through the deployed app, run locally over HTTP (MiMo) | $0.0012 |
-| | **Recorded total** | **~$0.057** |
+| Dec 5 | The eval, both models, second run after the review's check fixes | $0.0356 |
+| | **Recorded total** | **~$0.093** |
 
 Not in the table: the Claude Code sessions run through `orclaude` (Week 9, and the transcript in `transcripts/`). Their cost was not recorded at the time; it is on the OpenRouter activity page, to be added here. The spec estimated $5–8 for the whole project. The recorded runs are far below that because a quiz costs $0.001–0.01, not the $0.005–0.045 spec.md estimated (MiMo $0.005–0.015, M3 two to three times that).
 

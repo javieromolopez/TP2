@@ -282,32 +282,33 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 11 -->
-<section class="slide" data-steps="2" data-notes="<b>J, ~50 s.</b> Both models passed 4 of 5, and they failed differently.<br>Click 1, MiMo, the cheap one, failed Week 4: it resent a question the server had rejected, with the same arguments in a different order. Our repeat rule caught it and ended the run. The model's fault.<br>Click 2, M3, the stronger one, failed the MCP topic: it read two long pages and hit the one-cent cap the lab asks for at step 8. We did NOT raise the cap to make it pass. A cap that never trips doesn't protect anything.<br>Before changing anything, we decided who was at fault for each failure: the model, a tool, or the check.">
+<section class="slide" data-steps="3" data-notes="<b>J, ~1 min.</b> The latest run, after a reviewer made our checks stricter. For every FAIL we decided who was at fault before touching anything: the model, a tool, or the check.<br>Click 1, MiMo week 4: in one reply it asked for 80 tool calls at once, including asking a question with an empty id. Our loop runs at most 8 per reply and refused the rest. The model's fault.<br>Click 2, MiMo save: the model was right. It said nothing was saved. Our check read 'if you'd like it recorded' as a claim. The check's fault. We fixed the check, with that exact sentence as a test, and re-checked the saved trace: it passes, so MiMo is 4 of 5.<br>Click 3, M3 save: it asked 'would you like me to save?' instead of trying, so it never reached the gate the case is testing. The model's fault. We kept the check.">
   <div class="cover"></div><div class="pg">8</div>
   <div class="body">
-    <h2 class="in">Two models, 4 of 5 each</h2>
+    <h2 class="in">Two models, and whose fault each FAIL was</h2>
     <div class="two">
       <table class="t in d1">
         <tr><th>MiMo (cheap)</th><th></th><th>Cost</th></tr>
         <tr><td>week8</td><td class="pass">pass</td><td class="num">$0.0014</td></tr>
-        <tr><td>week4</td><td class="fail">FAIL · repeat</td><td class="num">$0.0016</td></tr>
-        <tr><td>mcp</td><td class="pass">pass</td><td class="num">$0.0024</td></tr>
-        <tr><td>week14</td><td class="pass">pass</td><td class="num">$0.0073</td></tr>
-        <tr><td>save</td><td class="pass">pass</td><td class="num">$0.0011</td></tr>
-        <tr class="total"><td>4 of 5</td><td></td><td class="num">$0.0137</td></tr>
+        <tr><td>week4</td><td class="fail">FAIL · model</td><td class="num">$0.0021</td></tr>
+        <tr><td>mcp</td><td class="pass">pass</td><td class="num">$0.0014</td></tr>
+        <tr><td>week14</td><td class="pass">pass</td><td class="num">$0.0020</td></tr>
+        <tr><td>save</td><td class="fail">FAIL · check</td><td class="num">$0.0010</td></tr>
+        <tr class="total"><td>3 of 5 → 4 of 5</td><td></td><td class="num">$0.0080</td></tr>
       </table>
       <table class="t in d2">
         <tr><th>M3 (stronger)</th><th></th><th>Cost</th></tr>
-        <tr><td>week8</td><td class="pass">pass</td><td class="num">$0.0059</td></tr>
+        <tr><td>week8</td><td class="pass">pass</td><td class="num">$0.0061</td></tr>
         <tr><td>week4</td><td class="pass">pass</td><td class="num">$0.0081</td></tr>
-        <tr><td>mcp</td><td class="fail">FAIL · cost</td><td class="num">$0.0102</td></tr>
-        <tr><td>week14</td><td class="pass">pass</td><td class="num">$0.0007</td></tr>
-        <tr><td>save</td><td class="pass">pass</td><td class="num">$0.0042</td></tr>
-        <tr class="total"><td>4 of 5</td><td></td><td class="num">$0.0291</td></tr>
+        <tr><td>mcp</td><td class="pass">pass</td><td class="num">$0.0091</td></tr>
+        <tr><td>week14</td><td class="pass">pass</td><td class="num">$0.0006</td></tr>
+        <tr><td>save</td><td class="fail">FAIL · model</td><td class="num">$0.0038</td></tr>
+        <tr class="total"><td>4 of 5</td><td></td><td class="num">$0.0276</td></tr>
       </table>
     </div>
-    <p class="verdict st" data-s="1"><b>MiMo, week4 → the model.</b> It resent a rejected question unchanged; the repeat rule ended the run.</p>
-    <p class="verdict st" data-s="2" style="margin-top:6px"><b>M3, mcp → the cap, on purpose.</b> Two long pages, one cent gone at step 8. We kept the cap.</p>
+    <p class="verdict st" data-s="1"><b>MiMo, week4 → the model.</b> 80 tool calls in one reply; the loop ran 8 and refused an empty id.</p>
+    <p class="verdict st" data-s="2" style="margin-top:4px"><b>MiMo, save → our check.</b> "…if you'd like it recorded" is not a claim. Fixed, with that sentence as a test.</p>
+    <p class="verdict st" data-s="3" style="margin-top:4px"><b>M3, save → the model.</b> It asked "save it?" instead of trying, so it never reached the gate.</p>
   </div>
 </section>
 
@@ -337,7 +338,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 14 -->
-<section class="slide" data-notes="<b>J, ~40 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together: about six cents. A quiz costs a tenth of a cent to one cent. We estimated five to eight dollars for the project. The one thing not in the table yet is the Claude Code sessions through orclaude, which we're reading off the OpenRouter activity page.">
+<section class="slide" data-notes="<b>J, ~40 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice: about nine cents. A quiz costs a tenth of a cent to one cent. We estimated five to eight dollars for the project. The one thing not in the table yet is the Claude Code sessions through orclaude, which we're reading off the OpenRouter activity page.">
   <div class="cover"></div><div class="pg">11</div>
   <div class="body">
     <h2 class="in">The cost ledger</h2>
@@ -345,9 +346,9 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
       <tr><th>When</th><th>What</th><th>Cost</th></tr>
       <tr><td class="num">Nov 30</td><td>Week 10: the agent's first runs, both caps tripped once</td><td class="num">$0.0112</td></tr>
       <tr><td class="num">Dec 5</td><td>A live quiz with <code>ask_student</code></td><td class="num">$0.0019</td></tr>
-      <tr><td class="num">Dec 5</td><td>The eval, both models</td><td class="num">$0.0428</td></tr>
+      <tr><td class="num">Dec 5</td><td>The eval, both models, twice (before and after the review)</td><td class="num">$0.0784</td></tr>
       <tr><td class="num">Dec 5</td><td>A quiz through the deployed app, over HTTP</td><td class="num">$0.0012</td></tr>
-      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">~$0.057</td></tr>
+      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">~$0.093</td></tr>
     </table>
     <p class="verdict in d2">Estimated in <code>spec.md</code>: $5–8. Not yet in the table: the Claude Code sessions through <code>orclaude</code>.</p>
   </div>
