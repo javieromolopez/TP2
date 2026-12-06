@@ -26,6 +26,7 @@ from pathlib import Path
 import server
 
 log = logging.getLogger("course.app")
+logging.basicConfig(level=logging.INFO, stream=sys.stderr)   # before prepare_course() runs at import
 REPO = "kousen/ai-integration-course"
 
 TOKEN = os.environ.get("MCP_TOKEN", "")
@@ -92,5 +93,4 @@ app.add_middleware(BearerToken)
 
 if __name__ == "__main__":
     import uvicorn
-    logging.basicConfig(level=logging.INFO, stream=sys.stderr)
     uvicorn.run(app, host="0.0.0.0", port=int(os.environ.get("PORT", 8000)))

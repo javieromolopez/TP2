@@ -55,7 +55,10 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 - **Model:** **None**, as for the server.
 - **Host: Railway.** **Why:** the course tested the Week 9 example server there (November 23–25): it runs as an ordinary process that stays up, so the session's accepted questions stay in memory between requests and `save_result` can append to `pending.jsonl`. Its free plan has $1 of usage a month, which is also our spending cap: the server calls no model, so the only thing it can spend is host time. Alternative considered: **Vercel**. Rejected: it starts a function per request, so the accepted questions would be lost between calls (a quiz needs `check_question` and `grade_answer` to see the same memory), and its file system is read-only, so `save_result` would fail.
 - **What the deployed server cannot do, on purpose:** a pending save is written to the host's disk, which is replaced on every deploy, and nobody can run `confirm.py` there. So a save requested through the deployed server never reaches a progress log. The gate holds; the feature does not. A student who wants saves uses the local server.
-- **Known limit:** one process keeps one set of accepted questions for everyone who holds the token. With only our team holding it, that is acceptable for a demonstration; more users would need a session id in each call.
+- **Known limits** (the second and third added December 5, 2026, after the final review):
+  - One process keeps one set of accepted questions for everyone who holds the token. With only our team holding it, that is acceptable for a demonstration; more users would need a session id in each call.
+  - The eight-attempt limit (behavior 8) is per process too, so it counts every quiz by everyone until the service restarts. A practice quiz and a demo quiz can use it up. Before a demonstration, restart the service on Railway.
+  - Railway's free plan can put an idle service to sleep. A sleep between `check_question` and `grade_answer` loses the accepted questions, and the quiz must start again. Turn sleeping off for this service, or accept it for a demonstration.
 - **Interfaces:** `python app.py` (`$PORT`, default 8000); `MCP_TOKEN`, `COURSE_COMMIT` in the host's variables, never in the repository.
 - **Dependencies:** `uvicorn`.
 
