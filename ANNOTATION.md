@@ -49,11 +49,11 @@ A run ends in one of five ways. Only `answer` is the model's.
 
 **What breaks?**
 - In Claude Code the letter graded is whatever the model sends. Nothing in the server can tell it from the student's.
-- The hook runs `python`. Without the virtual environment it fails, without blocking, and only Claude Code's own prompt is left.
+- The hook runs `python` and uses only the standard library. If `python` is not on the PATH it fails, without blocking, and only Claude Code's own prompt is left.
 
 **What did I learn?**
 - In Week 9 Claude Code searched our repository with its own tools, reached for an unrelated `moodle` server, and ran `save_result` without asking, because of the session's permission mode.
-- Our spec described a hook from November 16 on, and no hook file existed until December 5. The review of `server/last-tools` caught it.
+- Our spec described a hook from November 16 on, and no hook file existed until December 5. CHECKS.md, Week 9 had recorded it as not built yet; the finish built it.
 
 ## 4. The eval and CI (`eval.py`, `.github/workflows/eval.yml`)
 
@@ -66,12 +66,12 @@ A run ends in one of five ways. Only `answer` is the model's.
 - The secret must be a separate key with a monthly limit.
 
 **What did I learn?**
-- Both models passed 4 of 5, for different reasons: MiMo failed `repeat`, M3 failed `cost`. Each failure was assigned to the model, a tool or the check before anything changed.
+- First run: both models passed 4 of 5 (MiMo failed `repeat`, M3 failed `cost`). Second run, after a reviewer made the checks stricter: MiMo 3 of 5 and M3 4 of 5. One of MiMo's failures was **our check's** fault: it read "if you'd like it recorded" as a claim that the save happened. With the check fixed, MiMo is 4 of 5. Each failure was assigned to the model, a tool or the check before anything changed.
 - Week 14 cost MiMo eleven times what it cost M3, because MiMo searched instead of reading the schema's error.
 
 ## 5. The skill (`.claude/skills/review-pass/`)
 
-**What is this?** The REVIEW.md pass we asked an agent to run five times, packaged as a skill. It starts a fresh reviewing agent with only the branch, reads the files on the branch, checks commit order, runs the tests in a worktree, and reports by pass. Its rules: never edit, merge or approve, and never review with the author's context.
+**What is this?** The REVIEW.md pass, which we asked an agent to run four times on PR #3 and five more times on December 5, packaged as a skill. It starts a fresh reviewing agent with only the branch, reads the files on the branch, checks commit order, runs the tests in a worktree, and reports by pass. Its rules: never edit, merge or approve, and never review with the author's context.
 
 **Why this choice?** It is a procedure for an agent with a shell, which makes it a skill. It is not a tool, because a server should not run git or start agents. It is not a `CLAUDE.md` line, because that is loaded in every session.
 

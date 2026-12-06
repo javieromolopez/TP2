@@ -25,7 +25,7 @@ R = Ralston, J = Javier.
 - [ ] **Terminal 2 (J): our loop.**
   - Activate the venv and set `OPENROUTER_API_KEY`.
   - Run one practice quiz with `--model xiaomi/mimo-v2.6-flash`. It takes about 30 seconds and costs about $0.002.
-- [ ] If the server is deployed: set `MCP_TOKEN` in terminal 2 and run one `--server https://<railway-domain>/mcp` quiz.
+- [ ] If the server is deployed: **restart the Railway service** (the eight-question limit is shared by every quiz until a restart; spec, Deployed server, Known limits), then set `MCP_TOKEN` in terminal 2 and run one `--server https://<railway-domain>/mcp` quiz. Restart it again right before class.
 - [ ] Zoom both terminals so the back row can read them, around 20 pt.
 - [ ] `slides/index.html` open in full screen on the projector laptop. The backup slides are already in the deck.
 - [ ] The peer notes form open in a tab.

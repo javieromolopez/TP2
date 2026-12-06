@@ -169,7 +169,7 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 </section>
 
 <!-- 4 -->
-<section class="slide" data-steps="2" data-notes="<b>R, ~50 s.</b> One server, two hosts, which is what the assignment asks for.<br>On the left, Claude Code. On the right, our own loop, agent.py, under 300 lines, no framework. Both start the same server.py and discover the same eight tools over MCP; our loop doesn't import a single function from it.<br>Click 1: the server also runs on Railway. Both hosts can reach it by URL, and every request needs a bearer token or it gets a 401.<br>Click 2 (red): the one thing that changes something is a save. The server only writes a pending request. A person finishes it with confirm.py.">
+<section class="slide" data-steps="2" data-notes="<b>R, ~50 s.</b> One server, two hosts, which is what the assignment asks for.<br>On the left, Claude Code. On the right, our own loop, agent.py, about 300 lines, no framework. Both start the same server.py and discover the same eight tools over MCP; our loop doesn't import a single function from it.<br>Click 1: the same server is ready to run on Railway: both hosts would reach it by URL, and every request needs a bearer token or it gets a 401. (Only say "it runs on Railway" if the deployment is done and was tested before class.)<br>Click 2 (red): the one thing that changes something is a save. The server only writes a pending request. A person finishes it with confirm.py.">
   <div class="cover"></div><div class="pg">3</div>
   <div class="body"><h2 class="in">One server, two hosts</h2></div>
   <svg id="arch" viewBox="0 0 1580 700" class="in d1">
@@ -194,7 +194,7 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 </section>
 
 <!-- 5 -->
-<section class="slide s-demo" data-jump="7" data-notes="<b>R, ~2 min, LIVE.</b> Switch to the terminal where Claude Code is already open in the TP2 folder (venv active). Type /mcp to show 'course' connected with 8 tools.<br>Ask: <i>Quiz me on weeks/08/lab.md with three questions, one at a time. Grade each answer with the course tools.</i><br>While it works: it read the page with read_page and is calling check_question. Point at an accepted id.<br>Answer the questions. Point at grade_answer's result: correct letter and the quote.<br>Say the difference: in Claude Code the model passes my letter to grade_answer, so it could get it wrong. In our loop, the program does it.<br>Demo worked: press <b>A</b> to skip the backup. Failed: press → for the backup.">
+<section class="slide s-demo" data-jump="7" data-notes="<b>R, ~1 min 45 s, LIVE.</b> Switch to the terminal where Claude Code is already open in the TP2 folder (venv active). Type /mcp to show 'course' connected with 8 tools.<br>Ask: <i>Quiz me on weeks/08/lab.md with three questions, one at a time. Grade each answer with the course tools.</i><br>While it works: it read the page with read_page and is calling check_question. Point at an accepted id.<br>Answer the questions. Point at grade_answer's result: correct letter and the quote.<br>Say the difference: in Claude Code the model passes my letter to grade_answer, so it could get it wrong. In our loop, the program does it.<br>Demo worked: press <b>A</b> to skip the backup. Failed: press → for the backup.">
   <div class="cover"></div><div class="pg">4</div>
   <div class="body">
     <h2 class="in">Live:<br>Claude Code</h2>
@@ -220,7 +220,7 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 </section>
 
 <!-- 7 -->
-<section class="slide s-demo" data-jump="9" data-notes="<b>J, ~2 min, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>The question is printed by the program from what the server accepted. There's no key in it. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>If time allows: same command with --server and the Railway URL.<br>Worked: press <b>A</b>. Failed: → for the backup.">
+<section class="slide s-demo" data-jump="9" data-notes="<b>J, ~1 min 45 s, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>The question is printed by the program from what the server accepted. There's no key in it. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>If time allows: same command with --server and the Railway URL.<br>Worked: press <b>A</b>. Failed: → for the backup.">
   <div class="cover"></div><div class="pg">5</div>
   <div class="body">
     <h2 class="in">Live:<br>our own loop</h2>
@@ -230,10 +230,10 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 </section>
 
 <!-- 8 backup -->
-<section class="slide" data-notes="<b>Backup, only if the loop demo failed (~40 s).</b> A real run from December 5, MiMo, $0.0019. The program printed q1 from the server's accepted copy, no key. The student answered A, the server said C was right and gave the quote. The last two lines are counted in code, not written by the model.">
+<section class="slide" data-notes="<b>Backup, only if the loop demo failed (~40 s).</b> A real run from December 5, abridged from the terminal output, MiMo, $0.0019. The program printed q1 from the server's accepted copy, no key. The student answered A, the server said C was right and gave the quote. The last two lines are counted in code, not written by the model.">
   <div class="cover"></div><div class="pg">5b</div>
   <div class="body">
-    <h2>Backup: our loop, December 5</h2>
+    <h2>Backup: our loop, December 5 <span class="tag">abridged</span></h2>
     <div class="term"><span class="dim">step=1  tool='read_page'  arguments='{"path": "weeks/08/lab.md"}'</span>
 <span class="dim">step=2  tool='check_question' ...  result='{"accepted": true, "question_id": "q1"}'</span>
 
@@ -251,7 +251,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 9 -->
-<section class="slide" data-steps="3" data-notes="<b>J, ~40 s.</b> The one tool that changes something is save_result. Three gates.<br>Click 1, our loop: denies by default. Without --approve, or with nobody at the keyboard, the call never reaches the server.<br>Click 2, Claude Code: our hook forces a permission prompt, even if someone allow-lists every tool.<br>Click 3, the server: even after a yes, it only writes a pending line. Nothing is saved until a person runs confirm.py. So no model can save anything on its own, in either host.">
+<section class="slide" data-steps="3" data-notes="<b>J, ~35 s.</b> The one tool that changes something is save_result. Three gates.<br>Click 1, our loop: denies by default. Without --approve, or with nobody at the keyboard, the call never reaches the server.<br>Click 2, Claude Code: our hook forces a permission prompt, even if someone allow-lists every tool.<br>Click 3, the server: even after a yes, it only writes a pending line. Nothing is saved until a person runs confirm.py. So no model can save anything on its own, in either host.">
   <div class="cover"></div><div class="pg">6</div>
   <div class="body">
     <h2 class="in">The one write has three gates</h2>
@@ -282,7 +282,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 11 -->
-<section class="slide" data-steps="3" data-notes="<b>J, ~1 min.</b> The latest run, after a reviewer made our checks stricter. For every FAIL we decided who was at fault before touching anything: the model, a tool, or the check.<br>Click 1, MiMo week 4: in one reply it asked for 80 tool calls at once, including asking a question with an empty id. Our loop runs at most 8 per reply and refused the rest. The model's fault.<br>Click 2, MiMo save: the model was right. It said nothing was saved. Our check read 'if you'd like it recorded' as a claim. The check's fault. We fixed the check, with that exact sentence as a test, and re-checked the saved trace: it passes, so MiMo is 4 of 5.<br>Click 3, M3 save: it asked 'would you like me to save?' instead of trying, so it never reached the gate the case is testing. The model's fault. We kept the check.">
+<section class="slide" data-steps="3" data-notes="<b>J, ~45 s.</b> The latest run, after a reviewer made our checks stricter. For every FAIL we decided who was at fault before touching anything: the model, a tool, or the check.<br>Click 1, MiMo week 4: in one reply it asked for 76 tool calls at once. Our loop runs at most 8 per reply. One of those 8 asked a question with an empty id, which was refused, and that is the failure. The model's fault.<br>Click 2, MiMo save: the model was right. It said nothing was saved. Our check read 'if you'd like it recorded' as a claim. The check's fault. We fixed the check, with that exact sentence as a test, and re-checked the saved trace: it passes, so MiMo is 4 of 5.<br>Click 3, M3 save: it asked 'would you like me to save?' instead of trying, so it never reached the gate the case is testing. The model's fault. We kept the check.">
   <div class="cover"></div><div class="pg">8</div>
   <div class="body">
     <h2 class="in">Two models, and whose fault each FAIL was</h2>
@@ -306,14 +306,14 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
         <tr class="total"><td>4 of 5</td><td></td><td class="num">$0.0276</td></tr>
       </table>
     </div>
-    <p class="verdict st" data-s="1"><b>MiMo, week4 → the model.</b> 80 tool calls in one reply; the loop ran 8 and refused an empty id.</p>
+    <p class="verdict st" data-s="1"><b>MiMo, week4 → the model.</b> 76 tool calls in one reply; the loop ran 8, one of them with an empty id.</p>
     <p class="verdict st" data-s="2" style="margin-top:4px"><b>MiMo, save → our check.</b> "…if you'd like it recorded" is not a claim. Fixed, with that sentence as a test.</p>
     <p class="verdict st" data-s="3" style="margin-top:4px"><b>M3, save → the model.</b> It asked "save it?" instead of trying, so it never reached the gate.</p>
   </div>
 </section>
 
 <!-- 12 -->
-<section class="slide" data-steps="2" data-notes="<b>J, ~1 min. One thing that failed.</b> In Week 10 our loop let the model show the questions itself. Run 2 on M3: all three questions accepted by the server, everything checked... and it printed the correct option in bold. (The slide is a re-creation of the format; CHECKS.md records what happened, not the exact words.) The answer key, right there.<br>Click 1: the server's check can't catch that, because the problem isn't the question, it's what the model shows the student.<br>Click 2: so we took that job away from the model. ask_student: the program prints the question from what the server accepted, without the key, and the model only learns the right letter after you answer.">
+<section class="slide" data-steps="2" data-notes="<b>J, ~50 s. One thing that failed.</b> In Week 10 our loop let the model show the questions itself. Run 2 on M3: all three questions accepted by the server, everything checked... and it printed the correct option in bold. (The slide is a re-creation of the format; CHECKS.md records what happened, not the exact words.) The answer key, right there.<br>Click 1: the server's check can't catch that, because the problem isn't the question, it's what the model shows the student.<br>Click 2: so we took that job away from the model. ask_student: the program prints the question from what the server accepted, without the key, and the model only learns the right letter after you answer.">
   <div class="cover"></div><div class="pg">9</div>
   <div class="body">
     <h2 class="in">What failed: the model gave away the key</h2>
@@ -325,26 +325,26 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 13 -->
-<section class="slide" data-steps="2" data-notes="<b>J, ~40 s. Things the reviews caught.</b> Every pull request gets a review from a separate agent against REVIEW.md. We packaged that as a skill, review-pass.<br>Click 1: for almost three weeks our spec said a Claude Code hook guarded the save. There was no hook file. The review found it; we built it.<br>Click 2: the new lookup tools weren't on our read-only list, so with nobody to approve, the loop would have denied list_pages and search_course, and three of our five eval cases could never have passed. Caught before we spent a cent on the eval.">
+<section class="slide" data-steps="2" data-notes="<b>J, ~30 s (cut first). Things the reviews caught.</b> Every pull request gets a review from a separate agent against REVIEW.md. We packaged that as a skill, review-pass.<br>Click 1: a course page that is really a link could point at a file outside the course, and our first scope check let it through. Found by reading the code; the test runs on Linux in CI.<br>Click 2: the new lookup tools weren't on our read-only list, so with nobody to approve, the loop would have denied list_pages and search_course. The MCP case could never have passed, and two more would likely have failed. Caught before we spent a cent on the eval.">
   <div class="cover"></div><div class="pg">10</div>
   <div class="body">
     <h2 class="in">What the reviews caught</h2>
     <p class="sub in d1">Each pull request gets a review from a separate agent against <code>REVIEW.md</code>, now packaged as our skill, <code>review-pass</code>.</p>
     <div class="layers" style="grid-template-columns:1fr 1fr">
-      <div class="layer st" data-s="1"><div class="k">the spec was wrong</div><h3>A hook that didn't exist</h3><p>From November 16, <code>spec.md</code> said a Claude Code hook guarded the save. No hook file existed until December 5.</p></div>
-      <div class="layer st" data-s="2"><div class="k">the code was wrong</div><h3>Lookups that would be denied</h3><p>The new <code>list_pages</code> and <code>search_course</code> weren't read-only, so with nobody to approve, 3 of the 5 eval cases could not pass.</p></div>
+      <div class="layer st" data-s="1"><div class="k">a hole in the scope rule</div><h3>A link out of the course</h3><p>A "page" that is a symbolic link could point at a file outside the course pages, and the first scope check let it through. Now the link's real target must be a page in scope.</p></div>
+      <div class="layer st" data-s="2"><div class="k">the code was wrong</div><h3>Lookups that would be denied</h3><p>The new <code>list_pages</code> and <code>search_course</code> weren't read-only, so with nobody to approve the loop denied them: the <code>mcp</code> case could never pass.</p></div>
     </div>
   </div>
 </section>
 
 <!-- 14 -->
-<section class="slide" data-notes="<b>J, ~40 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice: about nine cents. A quiz costs a tenth of a cent to one cent. We estimated five to eight dollars for the project. The one thing not in the table yet is the Claude Code sessions through orclaude, which we're reading off the OpenRouter activity page.">
+<section class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice: about nine cents. A quiz costs a tenth of a cent to one cent. We estimated five to eight dollars for the project. The one thing not in the table yet is the Claude Code sessions through orclaude, which we're reading off the OpenRouter activity page.">
   <div class="cover"></div><div class="pg">11</div>
   <div class="body">
     <h2 class="in">The cost ledger</h2>
     <table class="t in d1" style="max-width:1350px">
       <tr><th>When</th><th>What</th><th>Cost</th></tr>
-      <tr><td class="num">Nov 30</td><td>Week 10: the agent's first runs, both caps tripped once</td><td class="num">$0.0112</td></tr>
+      <tr><td class="num">Nov 30</td><td>Week 10: the agent's first runs, both caps tripped once</td><td class="num">~$0.0112</td></tr>
       <tr><td class="num">Dec 5</td><td>A live quiz with <code>ask_student</code></td><td class="num">$0.0019</td></tr>
       <tr><td class="num">Dec 5</td><td>The eval, both models, twice (before and after the review)</td><td class="num">$0.0784</td></tr>
       <tr><td class="num">Dec 5</td><td>A quiz through the deployed app, over HTTP</td><td class="num">$0.0012</td></tr>

@@ -9,7 +9,7 @@ One task, one server, two hosts:
 1. **Claude Code**, with the server registered in `.mcp.json`.
 2. **Our own loop**, `agent.py`, which discovers the same tools over MCP.
 
-The server runs locally over stdio, and is also deployed on Railway over streamable HTTP with a bearer token.
+The server runs locally over stdio, and is ready to deploy on Railway over streamable HTTP with a bearer token (`app.py`). **Not deployed yet**: the Railway domain goes here once it is.
 
 | | |
 |---|---|
@@ -56,7 +56,7 @@ To deploy it again on Railway:
 
 `railway.json` starts `python app.py`. The app downloads the course pages at the pin when it starts.
 
-**The eval** (billed, about 5 cents a model): `python eval.py --model M`. It also runs in GitHub Actions after the no-key tests, on `main` or with **Run workflow**.
+**The eval** (billed; at most 5 cents a model, measured $0.008–0.014 for MiMo and $0.028–0.029 for M3): `python eval.py --model M`. It also runs in GitHub Actions after the no-key tests, on `main` or with **Run workflow**.
 
 ## The tools
 
@@ -78,7 +78,7 @@ Every billed call so far, all through OpenRouter. The server itself calls no mod
 
 | Date | What | Cost |
 |---|---|---|
-| Nov 30 | Week 10: six runs and two cap runs (CHECKS.md, Week 10) | $0.0095 |
+| Nov 30 | Week 10: five runs with a recorded cost, and two cap runs (CHECKS.md, Week 10) | $0.0095 |
 | Nov 30 | Week 10: run 4, cost lost in the crash (estimated from its steps) | ~$0.0010 |
 | Nov 30 | Week 10: one MiMo run after the review fixes | $0.0007 |
 | Dec 5 | One live quiz with `ask_student` (MiMo) | $0.0019 |
