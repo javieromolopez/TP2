@@ -231,12 +231,10 @@ def ask_person(name, args) -> bool:
 
 
 def keyboard_student(question: str) -> str:
-    """The student at the keyboard: shown the question, asked until the answer is A to D.
-    EOFError (nobody there) goes up to ask_student, which says so to the model."""
+    """The student at the keyboard: shown the question, one answer read. ask_student checks it and
+    asks again (ASK_TRIES in all). EOFError (nobody there) goes up to ask_student, which says so."""
     print(question)
-    while (letter := input("Your answer (A-D): ").strip().upper()) not in ("A", "B", "C", "D"):
-        print("Please type A, B, C or D.")
-    return letter
+    return input("Your answer (A, B, C or D): ")
 
 
 def bearer_headers() -> dict:

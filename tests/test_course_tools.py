@@ -190,3 +190,9 @@ async def test_a_linked_page_that_points_to_a_file_out_of_scope_is_refused(cours
     link(course / "weeks" / "08" / "x.md", course / "weeks" / "08" / "notes.txt")
     assert "weeks/08/x.md" not in [p["path"] for p in body(await call("list_pages", {"week": 8}))["pages"]]
     assert (await call("read_page", {"path": "weeks/08/x.md"})).is_error
+
+
+async def test_read_progress_on_a_log_it_cannot_read_is_an_error_naming_it(progress):
+    progress.mkdir()                                                           # a folder where the log should be
+    r = await call("read_progress", {})
+    assert r.is_error and "STUDY_LOG" in text(r)

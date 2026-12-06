@@ -32,3 +32,4 @@ memory.json
 
 # the eval's last table (Week 11); the record is in CHECKS.md
 eval-results.md
+eval-traces/

@@ -11,7 +11,9 @@ name: eval
 on:
   push:
     branches: [main]
+    paths: ["server.py", "agent.py", "eval.py", "app.py", "requirements.txt", "tests/**", ".github/workflows/eval.yml"]
   pull_request:
+    paths: ["server.py", "agent.py", "eval.py", "app.py", "requirements.txt", "tests/**", ".github/workflows/eval.yml"]
   workflow_dispatch:
     inputs:
       model:
@@ -22,8 +24,6 @@ on:
         default: "4"
 permissions:
   contents: read
-env:
-  COURSE_COMMIT: 8f67c70                     # the pin in server.py; the eval refuses to bill off it
 jobs:
   tests:
     runs-on: ubuntu-latest
@@ -41,7 +41,7 @@ jobs:
     timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/checkout@v4            # the course pages, at the pin, for COURSE_REPO
+      - uses: actions/checkout@v4            # the course pages at server.PINNED (8f67c70); move both together
         with:
           repository: kousen/ai-integration-course
           ref: 8f67c708f42260a94170b7f3f705ba3b4d680d50
@@ -62,3 +62,9 @@ jobs:
             exit 0
           fi
           python eval.py --model "$MODEL" --min "$MIN"
+      - uses: actions/upload-artifact@v4     # the traces behind the table, for reading a FAIL
+        if: always()
+        with:
+          name: eval-traces
+          path: eval-traces/
+          if-no-files-found: ignore
