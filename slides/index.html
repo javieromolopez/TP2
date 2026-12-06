@@ -204,18 +204,21 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 </section>
 
 <!-- 6 backup -->
-<section data-who="Ralston" class="slide" data-notes="<b>Backup, only if the Claude Code demo failed (~30 s).</b> (Before Monday: paste real lines from transcripts/ into this slide.) This is from our saved transcript in transcripts/. Point at read_page, the accepted ids, grade_answer, and the permission prompt for save_result from our hook.">
+<section data-who="Ralston" class="slide" data-notes="<b>Backup, only if the Claude Code demo failed (~30 s).</b> From transcripts/tp2-claude-code.txt, recorded December 6. Point at read_page, an accepted id, and grade_answer grading the letter in code (2 of 3). Be honest about two things: the run was non-interactive, so the student's letters were given in advance; and the save was stopped by a bug in our hook, which that run found and we fixed (the hook now runs with no shell in between).">
   <div class="cover"></div><div class="pg">4b</div>
   <div class="body">
     <h2>Backup: Claude Code</h2>
-    <p class="sub">The saved session in <code>transcripts/</code>: read the page, three questions accepted, each graded by the server, and the save stopped by our hook's permission prompt.</p>
-    <p class="pennote" style="margin-top:14px">PLACEHOLDER: replace the lines below with lines copied from the real transcript, then delete this note.</p>
-    <div class="term"><span class="dim">● course - read_page (MCP)(path: "weeks/08/lab.md")</span>
-<span class="dim">● course - check_question (MCP)(...)</span>   <span class="ok">accepted: true, question_id: "q1"</span>
-<span class="dim">● course - grade_answer (MCP)(question_id: "q1", letter: "C")</span>   <span class="ok">correct: true</span>
-<span class="dim">● course - save_result (MCP)(...)</span>
-  <span class="you">save_result asks to save this quiz to the progress log. Even if you</span>
-  <span class="you">allow it, nothing is saved until you run python confirm.py.  Allow?</span></div>
+    <p class="sub"><code>transcripts/tp2-claude-code.txt</code>, December 6: <code>orclaude minimax/minimax-m3</code>, non-interactive, so the student's letters (A, C, B) were given in advance. <span class="tag">abridged</span></p>
+    <div class="term"><span class="dim">● mcp__course__read_page({"path": "weeks/08/lab.md"})</span>
+  ⎿ {"found":true, "title":"Lab: One real tool, and the ways it goes wrong", ...}
+<span class="dim">● mcp__course__check_question({"stem": "According to Section 4, how many steps is the loop capped at ...", ...})</span>
+  ⎿ <span class="ok">{"accepted":true,"question_id":"q2","attempts_left":6}</span>
+<span class="dim">● mcp__course__grade_answer({"question_id": "q1", "letter": "A"})</span>
+  ⎿ <span class="bad">{"correct":false,"correct_letter":"C","quote":"Five questions, each on the class model and ..."}</span>
+<span class="dim">● mcp__course__grade_answer({"question_id": "q2", "letter": "C"})</span>
+  ⎿ <span class="ok">{"correct":true,"correct_letter":"C","quote":"Cap the loop at four steps."}</span>
+<span class="dim">● mcp__course__save_result({"topic": "Week 8", "score": 2, "total": 3, "missed": ["q1"]})</span>
+  ⎿ <span class="you">denied: our hook stopped it (by a bug this run found; fixed). Nothing saved.</span></div>
   </div>
 </section>
 
@@ -338,7 +341,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 14 -->
-<section data-who="Javier" class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice: about nine cents. A quiz costs a tenth of a cent to one cent. We estimated five to eight dollars for the project. The one thing not in the table yet is the Claude Code sessions through orclaude, which we're reading off the OpenRouter activity page.">
+<section data-who="Javier" class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice: about nine cents. The Claude Code runs for the transcript cost more than all of that, up to 26 cents, because Claude Code sends its own large system prompt with every call: a quiz in our loop costs a tenth of a cent to a cent, in Claude Code about twenty cents. A quiz costs a tenth of a cent to one cent. We estimated five to eight dollars for the project. The one thing not in the table yet is the Claude Code sessions through orclaude, which we're reading off the OpenRouter activity page.">
   <div class="cover"></div><div class="pg">11</div>
   <div class="body">
     <h2 class="in">The cost ledger</h2>
@@ -348,7 +351,8 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
       <tr><td class="num">Dec 5</td><td>A live quiz with <code>ask_student</code></td><td class="num">$0.0019</td></tr>
       <tr><td class="num">Dec 5</td><td>The eval, both models, twice (before and after the review)</td><td class="num">$0.0784</td></tr>
       <tr><td class="num">Dec 5</td><td>A quiz through the deployed app, over HTTP</td><td class="num">$0.0012</td></tr>
-      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">~$0.093</td></tr>
+      <tr><td class="num">Dec 6</td><td>Claude Code runs for the transcript (at most; OpenRouter's daily usage)</td><td class="num">≤$0.26</td></tr>
+      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">~$0.35</td></tr>
     </table>
     <p class="verdict in d2">Estimated in <code>spec.md</code>: $5–8. Not yet in the table: the Claude Code sessions through <code>orclaude</code>.</p>
   </div>

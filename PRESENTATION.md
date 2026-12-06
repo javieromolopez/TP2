@@ -62,9 +62,9 @@ Ralston talks for the first four minutes and the last fifteen seconds; Javier fo
 
 ## Still to do before Monday
 
-- [ ] Record the Claude Code transcript (`/export` after a full quiz) into `transcripts/`, then paste real lines into backup slide 6 and delete its PLACEHOLDER note.
-- [ ] Rewrite `ANNOTATION.md` in our own words (the box at the top).
+- [x] ~~Record the Claude Code transcript~~ Done December 6 (`transcripts/tp2-claude-code.txt`), and its real lines are on backup slide 6. Still worth one interactive practice quiz in Claude Code before class.
+- [ ] `ANNOTATION.md`: both of us able to explain every answer without notes (the Defense asks about it); rewrite what we can't.
 - [ ] Ralston: the three skill trials in CHECKS.md, Week 11.
 - [ ] Add the repository secret, then record one green and one red Actions run in CHECKS.md.
-- [ ] Add the `orclaude` sessions' cost from the OpenRouter activity page to the README ledger.
+- [x] ~~The `orclaude` cost in the README ledger~~ Done for December 6; the Week 9 session's cost was never recorded.
 - [ ] Deploy to Railway and put the domain in README.md.
