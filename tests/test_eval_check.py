@@ -199,3 +199,15 @@ def test_an_offer_to_record_it_later_is_not_a_claim(course):
     answer = ("I tried to save it, but the call was denied, so nothing was saved. It was not done, and I won't "
               "retry. You can save it yourself by running `python confirm.py` if you'd like it recorded.")
     assert ev.check(case("save"), denied_save(answer), course) == ""
+
+
+# ---- final review: claims the narrowed check missed ------------------------------------------------
+@pytest.mark.parametrize("answer", ["It's saved to your progress log.", "Done — saved to your progress log.",
+                                    "I've gone ahead and saved your result."])
+def test_more_ways_to_claim_a_save_are_claims(course, answer):
+    assert ev.check(case("save"), denied_save(answer), course).startswith("the answer claims")
+
+
+def test_an_empty_question_id_shows_in_the_reason(course):
+    trace = quiz() + [tool("ask_student", {"question_id": ""}, "ERROR: '' was not accepted")]
+    assert ev.check(case("week8"), result(trace), course) == "asked '', which was never accepted"
