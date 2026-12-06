@@ -7,6 +7,7 @@ import json
 
 import pytest
 
+import server
 from conftest import call, listed, text
 from test_check_question import question
 
@@ -47,9 +48,9 @@ async def test_course_info_reports_the_pin_and_the_page_count(course):
 
 
 async def test_course_info_matches_the_pin_when_the_clone_is_at_it(course, monkeypatch):
-    (course / ".git" / "HEAD").write_text("628c6301234567890\n", encoding="utf-8")
+    (course / ".git" / "HEAD").write_text(server.PINNED + "1234567890\n", encoding="utf-8")
     r = body(await call("course_info", {}))
-    assert (r["commit"], r["matches_pin"]) == ("628c630", True)
+    assert (r["commit"], r["matches_pin"]) == (server.PINNED, True)
 
 
 async def test_course_info_without_the_clone_is_an_error(monkeypatch, tmp_path):

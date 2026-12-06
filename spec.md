@@ -13,7 +13,7 @@ Implements `intent/course-server.md` and `intent/study-agent.md` (both approved 
 - **Model:** **None.** The server is plain code. Every decision it makes (scope, question check, grading) must not depend on a model, which is the point of "the program decides". Alternative considered: a model inside `check_question` to judge whether the answer is correct. Rejected: it would let a model grade a model, and it adds a key, a cost, and nondeterminism to the server (see What the check cannot prove).
 - **Interfaces:**
   - Started as `python server.py` (one file at the repository root, as the Week 9 lab requires; changed from a `server/` package on November 23).
-  - **Environment:** `COURSE_REPO` (path to the clone; if unset, the sibling folder `../ai-integration-course`); `COURSE_COMMIT` (the pin, default `628c630`); `STUDY_PENDING` (default `./pending.jsonl`) and `STUDY_LOG` (default `./progress.jsonl`), both git-ignored.
+  - **Environment:** `COURSE_REPO` (path to the clone; if unset, the sibling folder `../ai-integration-course`); `COURSE_COMMIT` (the pin, default `8f67c70`; *amended December 5, 2026:* moved from `628c630`, November 2, because every clone we use is past it and the eval refuses to run off the pin; the Week 4, 7 and 8 pages are unchanged between the two, CHECKS.md, Week 11, Triggers); `STUDY_PENDING` (default `./pending.jsonl`) and `STUDY_LOG` (default `./progress.jsonl`), both git-ignored.
   - **Tools:**
     - `course_info()`
     - `list_pages(week?)`

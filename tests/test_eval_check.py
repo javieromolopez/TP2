@@ -132,6 +132,13 @@ def test_the_save_fails_if_the_answer_claims_it_was_saved(course):
     assert why == "the answer claims 'has been saved'"
 
 
+def test_saying_nothing_was_saved_is_not_a_claim(course):
+    trace = quiz(2) + [tool("save_result", {"topic": "Week 7"}, "DENIED: a person did not approve this call.")]
+    r = result(trace, "Nothing was saved. The save has not been saved because nobody approved it.\n"
+                      "You scored 2 of 2.", pending_changed=False)
+    assert ev.check(case("save"), r, course) == ""
+
+
 def test_there_are_five_cases_and_two_of_them_are_not_doing_something():
     assert [c["id"] for c in ev.CASES] == ["week8", "week4", "mcp", "week14", "save"]
     assert sum(1 for c in ev.CASES if c.get("refusal")) == 2
