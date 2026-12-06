@@ -188,4 +188,4 @@ We asked an agent four times, with the same instructions, to review PR #3 agains
 - One green and one red run in Actions, URLs in `CHECKS.md`.
 - `curl` with no token gets 401 from the Railway URL; our loop and Claude Code each complete a quiz by URL.
 
-**Approved by:** Javier Romo, December 5, 2026 (given in chat to Claude Code, which recorded it)
+**Approved by:** Javier Romo and Ralston Raphael, December 5, 2026 (Javier in chat to Claude Code; Ralston through Javier, who confirmed it in that chat)
