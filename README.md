@@ -9,7 +9,7 @@ One task, one server, two hosts:
 1. **Claude Code**, with the server registered in `.mcp.json`.
 2. **Our own loop**, `agent.py`, which discovers the same tools over MCP.
 
-The server runs locally over stdio, and is ready to deploy on Railway over streamable HTTP with a bearer token (`app.py`). **Not deployed yet**: the Railway domain goes here once it is.
+The server runs locally over stdio, and is **deployed on Railway** over streamable HTTP with a bearer token (`app.py`): `https://tp2-production-5671d5e1.up.railway.app/mcp`. Without the token it answers 401. Both hosts completed a quiz through it on December 6 (CHECKS.md, The deployed server).
 
 | | |
 |---|---|
@@ -44,8 +44,8 @@ python agent.py "..." --model xiaomi/mimo-v2.6-flash                        # th
 
 ```
 $env:MCP_TOKEN = "..."
-python agent.py "Quiz me on weeks/08/lab.md" --server https://<railway-domain>/mcp
-claude mcp add --transport http course-remote https://<railway-domain>/mcp --header "Authorization: Bearer $env:MCP_TOKEN"
+python agent.py "Quiz me on weeks/08/lab.md" --server https://tp2-production-5671d5e1.up.railway.app/mcp
+claude mcp add --transport http course-remote https://tp2-production-5671d5e1.up.railway.app/mcp --header "Authorization: Bearer $env:MCP_TOKEN"
 ```
 
 To deploy it again on Railway:
@@ -86,9 +86,11 @@ Every billed call so far, all through OpenRouter. The server itself calls no mod
 | Dec 5 | One quiz through the deployed app, run locally over HTTP (MiMo) | $0.0012 |
 | Dec 5 | The eval, both models, second run after the review's check fixes | $0.0356 |
 | Dec 6 | Claude Code runs for the transcript (three turns, `orclaude minimax/minimax-m3`): at most, from the key's real daily usage (CHECKS.md, Claude Code on December 6) | ≤$0.26 |
-| | **Recorded total** | **~$0.35** |
+| Dec 6 | One quiz through the Railway server in our loop (Javier, MiMo) | $0.0019 |
+| Dec 6 | Claude Code quiz through the Railway server: at most, from the key's total usage | ≤$0.09 |
+| | **Recorded total** (two rows are upper bounds) | **≤ ~$0.44** |
 
-Not in the table: the Week 9 Claude Code session, whose cost was not recorded at the time. A quiz in Claude Code costs far more than in our loop (about $0.20 against $0.001–0.01), because Claude Code sends its own large system prompt with every call. The spec estimated $5–8 for the whole project. The recorded runs are far below that because a quiz costs $0.001–0.01, not the $0.005–0.045 spec.md estimated (MiMo $0.005–0.015, M3 two to three times that).
+Not in the table: the Week 9 Claude Code session, whose cost was not recorded at the time. A quiz in Claude Code costs far more than in our loop: one Claude Code quiz sent about 84,000 input tokens plus 64,000 cached (its own system prompt and tools, with every call), where a quiz in our loop costs $0.001–0.01. Claude Code's own cost estimates for these runs ($0.16 to $0.38) are not prices: it reported the model as unrecognized and guessed; the upper bounds above come from OpenRouter. The spec estimated $5–8 for the whole project. The recorded runs are far below that because a quiz costs $0.001–0.01, not the $0.005–0.045 spec.md estimated (MiMo $0.005–0.015, M3 two to three times that).
 
 ## Submitting
 

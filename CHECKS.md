@@ -265,3 +265,26 @@ The questions, the quote check and the grading all happened live, in one server 
 - $0.2343 for the single-turn run.
 
 It reported the model as unrecognized, so it was guessing the price. The OpenRouter key's real usage for that UTC day was **$0.297**. That figure includes these runs and the second eval run ($0.0356), so these runs cost at most about **$0.26**.
+
+## The deployed server (December 6)
+
+`https://tp2-production-5671d5e1.up.railway.app/mcp`, on Railway, with `MCP_TOKEN` and `COURSE_COMMIT` set as the host's variables.
+
+- **The gate:** `curl` with no token, and with a wrong token, both got **401** ("missing or wrong bearer token").
+- **Our loop, by URL** (Javier, from his terminal; the record is his screenshot):
+
+  `python agent.py "Quiz me on weeks/08/lab.md with two questions." --model xiaomi/mimo-v2.6-flash --server https://…/mcp`
+
+  Two questions were accepted and asked through `ask_student`. Javier answered B and C, and both were graded wrong by the server. The run ended `stopped_by=answer steps=5 cost=$0.001931`, with "Checked against the pages by the server: 2 questions (q3, q4). Graded by the server: 0 of 2 correct."
+- **Claude Code, by URL** (`transcripts/tp2-claude-code-railway.txt`): Javier registered `course-remote` with the token in local scope, and a non-interactive `orclaude minimax/minimax-m3` run used only its tools.
+  - `course_info` showed the server reading the course it had downloaded at startup (`/tmp/course-…`), at the pin `8f67c70`, with `matches_pin: true` and 47 pages.
+  - Two questions were accepted and graded: 2 of 2, with the student's letters given in advance.
+
+**What the deployed run showed:**
+- **The model invented the student's letters.** In the loop run above, the model's summary said "You picked A" for both questions; Javier had picked B and C. The program's own line was right ("Graded by the server: 0 of 2 correct"). The cause: `ask_student` passed the model the grade (`correct`, `correct_letter`, the quote) but not the letter it graded, and the model filled the gap with a guess. Spec behavior 16 even claimed the model "cannot report a different letter". The result now includes `student_letter`. Its test was committed failing first (`test_the_model_is_told_which_letter_the_student_chose`), and behavior 16 is amended.
+- **One shared session, live.** The loop's questions were q3 and q4, and Claude Code's were q5 and q6, with `attempts_left` 2 at the end. Every quiz on the server shares one set of questions and one eight-attempt limit until the service restarts (spec, Deployed server, Known limits). **Restart the service before a demonstration.**
+
+**Cost:**
+- The loop quiz: $0.001931, as printed by the run.
+- The Claude Code quiz: Claude Code estimated $0.38, but it does not know this model's price. The key's total usage rose by $0.094 between the check after the December 6 transcript and the check after this run, and that covers this run and Javier's quizzes, so this run cost at most about $0.09.
+- The stream's own count for that one quiz: 84,346 input tokens, 63,872 cached and 1,584 output. Claude Code's system prompt and tool definitions go with every call.
