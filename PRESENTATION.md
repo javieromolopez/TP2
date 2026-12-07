@@ -12,7 +12,7 @@ The deck is `slides/index.html`: open it in a browser, press **F** for full scre
 
 Our audience is CS students. Say "the server checks the quote is really on the page" before you say "MCP" or "schema".
 
-R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 15") and at the top of the speaker notes (**N**).
+R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 16") and at the top of the speaker notes (**N**).
 
 ## Before class (Monday morning)
 
@@ -42,7 +42,7 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 | 5:40 | J | 9 | The save has three gates (35 s) |
 | 6:15 | J | 10–11 | **The artifact: the eval**, and whose fault each FAIL was (1 min 30 s) |
 | 7:45 | J | 12 | **What failed:** the model gave away the key (50 s) |
-| 8:35 | J | 13 (9b) | **Live on Railway:** the model invented my answers; the program's line was right (40 s) |
+| 8:35 | J | 13 (9b) | **On Railway (recorded):** the model invented my answers; the program's line was right (40 s) |
 | — | J | 14 (10) | What the reviews caught: **skip** unless there is time (30 s) |
 | 9:15 | J | 15 | **The cost ledger** (30 s) |
 | 9:45 | R | 16 | Close, questions (15 s) |

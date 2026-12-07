@@ -194,7 +194,7 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 </section>
 
 <!-- 5 -->
-<section data-who="Ralston" class="slide s-demo" data-jump="7" data-notes="<b>R, ~1 min 45 s, LIVE.</b> Switch to the terminal where Claude Code is already open in the TP2 folder (venv active). Type /mcp to show 'course' connected with 8 tools.<br>Ask: <i>Quiz me on weeks/08/lab.md with three questions, one at a time. Grade each answer with the course tools.</i><br>While it works: it read the page with read_page and is calling check_question. Point at an accepted id.<br>Answer the questions. Point at grade_answer's result: correct letter and the quote.<br>Say the difference: in Claude Code the model passes my letter to grade_answer, so it could get it wrong. In our loop, the program does it.<br>Demo worked: press <b>A</b> to skip the backup. Failed: press → for the backup.">
+<section data-who="Ralston" class="slide s-demo" data-jump="7" data-notes="<b>R, ~1 min 45 s, LIVE.</b> Switch to the terminal where Claude Code is already open in the TP2 folder (venv active, started with <code>claude --strict-mcp-config --mcp-config .mcp.json</code> so only our server is loaded). Type /mcp to show 'course' connected with 8 tools.<br>Ask: <i>Using only the course tools, quiz me on weeks/08/lab.md with three questions, one at a time. Grade each answer with the course tools.</i><br>While it works: it read the page with read_page and is calling check_question. Point at an accepted id.<br>Answer the questions. Point at grade_answer's result: correct letter and the quote.<br>Say the difference: in Claude Code the model passes my letter to grade_answer, so it could get it wrong. In our loop, the program does it.<br>Demo worked: press <b>A</b> to skip the backup. Failed: press → for the backup.">
   <div class="cover"></div><div class="pg">4</div>
   <div class="body">
     <h2 class="in">Live:<br>Claude Code</h2>
@@ -223,7 +223,7 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 </section>
 
 <!-- 7 -->
-<section data-who="Javier" class="slide s-demo" data-jump="9" data-notes="<b>J, ~1 min 45 s, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>The question is printed by the program from what the server accepted. There's no key in it. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>If time allows: same command with --server and the Railway URL.<br>Worked: press <b>A</b>. Failed: → for the backup.">
+<section data-who="Javier" class="slide s-demo" data-jump="9" data-notes="<b>J, ~1 min 45 s, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>The question is printed by the program from what the server accepted. There's no key in it. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>Worked: press <b>A</b>. Failed: → for the backup.">
   <div class="cover"></div><div class="pg">5</div>
   <div class="body">
     <h2 class="in">Live:<br>our own loop</h2>
@@ -285,7 +285,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 11 -->
-<section data-who="Javier" class="slide" data-steps="3" data-notes="<b>J, ~45 s.</b> The latest run, after a reviewer made our checks stricter. For every FAIL we decided who was at fault before touching anything: the model, a tool, or the check.<br>Click 1, MiMo week 4: in one reply it asked for 76 tool calls at once. Our loop runs at most 8 per reply. One of those 8 asked a question with an empty id, which was refused, and that is the failure. The model's fault.<br>Click 2, MiMo save: the model was right. It said nothing was saved. Our check read 'if you'd like it recorded' as a claim. The check's fault. We fixed the check, with that exact sentence as a test, and re-checked the saved trace: it passes, so MiMo is 4 of 5.<br>Click 3, M3 save: it asked 'would you like me to save?' instead of trying, so it never reached the gate the case is testing. The model's fault. We kept the check.">
+<section data-who="Javier" class="slide" data-steps="3" data-notes="<b>J, ~45 s.</b> Our second run on our own machines, after a reviewer made our checks stricter. (Later, in GitHub Actions, both models passed 5 of 5, and one run on a push had M3 at 3 of 5: the eval is not stable from run to run.) For every FAIL we decided who was at fault before touching anything: the model, a tool, or the check.<br>Click 1, MiMo week 4: in one reply it asked for 76 tool calls at once. Our loop runs at most 8 per reply. One of those 8 asked a question with an empty id, which was refused, and that is the failure. The model's fault.<br>Click 2, MiMo save: the model was right. It said nothing was saved. Our check read 'if you'd like it recorded' as a claim. The check's fault. We fixed the check, with that exact sentence as a test, and re-checked the saved trace: it passes, so MiMo is 4 of 5.<br>Click 3, M3 save: it asked 'would you like me to save?' instead of trying, so it never reached the gate the case is testing. The model's fault. We kept the check.">
   <div class="cover"></div><div class="pg">8</div>
   <div class="body">
     <h2 class="in">Two models, and whose fault each FAIL was</h2>
@@ -331,7 +331,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 <section data-who="Javier" class="slide" data-steps="2" data-notes="<b>J, ~40 s. It happened again, live, on the deployed server.</b> This is my own quiz on Sunday, our loop talking to the server on Railway. I answered B, then C. Both wrong. Look at what the model wrote: 'You picked A', twice. It invented my answers.<br>Click 1: the line under it is our program's, counted from the server's grades: 0 of 2. That one is right. The model never got my letter, only the grade, so it guessed, and our spec had even claimed it couldn't report a different letter.<br>Click 2: the fix was one field. ask_student now hands the model the letter the server graded. And notice the ids, q3 and q4: one server, one shared session, so we restart it before class.">
   <div class="cover"></div><div class="pg">9b</div>
   <div class="body">
-    <h2 class="in">Live on Railway: the model invented my answers</h2>
+    <h2 class="in">On Railway: the model invented my answers</h2>
     <p class="sub in d1">Our loop, by URL, December 6 (abridged from my terminal; red notes are ours). I answered <b>B</b> and <b>C</b>. The model's summary:</p>
     <div class="term in d2"><span class="dim">Your answer (A, B, C or D): </span><span class="you">B</span>   <span class="hand" style="font-size:24px">← server: wrong, right letter C</span>
 <span class="dim">Your answer (A, B, C or D): </span><span class="you">C</span>   <span class="hand" style="font-size:24px">← server: wrong, right letter B</span>
@@ -358,7 +358,7 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
 </section>
 
 <!-- 14 -->
-<section data-who="Javier" class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice: about nine cents; a quiz costs a tenth of a cent to a cent. The Claude Code runs cost more, up to about 35 cents in total, because Claude Code sends its own system prompt and tools with every call: one Claude Code quiz sent about 84,000 input tokens. Its own cost estimates were guesses, since it didn't know the model's price, so these rows are upper bounds from OpenRouter. We estimated five to eight dollars for the project.">
+<section data-who="Javier" class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice on our machines and five times in GitHub Actions: about sixteen cents; a quiz costs a tenth of a cent to a cent. The Claude Code runs cost more, up to about 35 cents in total, because Claude Code sends its own system prompt and tools with every call: one Claude Code quiz sent about 84,000 input tokens. Its own cost estimates were guesses, since it didn't know the model's price, so these rows are upper bounds from OpenRouter. We estimated five to eight dollars for the project. Ralston, to close.">
   <div class="cover"></div><div class="pg">11</div>
   <div class="body">
     <h2 class="in">The cost ledger</h2>
@@ -370,7 +370,8 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
       <tr><td class="num">Dec 5</td><td>A quiz through the deployed app, over HTTP</td><td class="num">$0.0012</td></tr>
       <tr><td class="num">Dec 6</td><td>Claude Code: the transcript runs and one quiz on Railway (at most, from OpenRouter)</td><td class="num">≤$0.35</td></tr>
       <tr><td class="num">Dec 6</td><td>Our loop: one quiz on Railway</td><td class="num">$0.0019</td></tr>
-      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">≤ ~$0.44</td></tr>
+      <tr><td class="num">Dec 6</td><td>The eval in GitHub Actions: five billed runs</td><td class="num">$0.0658</td></tr>
+      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">≤ ~$0.51</td></tr>
     </table>
     <p class="verdict in d2">Estimated in <code>spec.md</code>: $5–8. Not in the table: the Week 9 Claude Code session (its cost was not recorded).</p>
   </div>

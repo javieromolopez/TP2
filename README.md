@@ -89,7 +89,8 @@ Every billed call so far, all through OpenRouter. The server itself calls no mod
 | Dec 6 | One quiz through the Railway server in our loop (Javier, MiMo) | $0.0019 |
 | Dec 6 | Claude Code quiz through the Railway server: at most, from the key's total usage | ≤$0.09 |
 | Dec 6 | The eval in GitHub Actions: four billed runs (green, red, and two with `--min 5` that stayed green), on the separate `tp2-ci` key | $0.0477 |
-| | **Recorded total** (two rows are upper bounds) | **≤ ~$0.49** |
+| Dec 6 | The eval in GitHub Actions: the push that merged PR #10 (M3, 3 of 5, red), on the same key | $0.0181 |
+| | **Recorded total** (two rows are upper bounds) | **≤ ~$0.51** |
 
 Not in the table: the Week 9 Claude Code session, whose cost was not recorded at the time. A quiz in Claude Code costs far more than in our loop: one Claude Code quiz sent about 84,000 input tokens plus 64,000 cached (its own system prompt and tools, with every call), where a quiz in our loop costs $0.001–0.01. Claude Code's own cost estimates for these runs ($0.16 to $0.38) are not prices: it reported the model as unrecognized and guessed; the upper bounds above come from OpenRouter. The spec estimated $5–8 for the whole project. The recorded runs are far below that because a quiz costs $0.001–0.01, not the $0.005–0.045 spec.md estimated (MiMo $0.005–0.015, M3 two to three times that).
 

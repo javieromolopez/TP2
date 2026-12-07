@@ -225,7 +225,8 @@ Billed for the second run: **$0.0356**.
 - **Red:** https://github.com/javieromolopez/TP2/actions/runs/47745693331. Run workflow with `xiaomi/mimo-v2.6-flash` and `--min 6`. The tests passed, and the eval job **failed with exit code 1**: MiMo passed 5 of 5 ($0.005877), and the run asked for 6, more cases than exist. Red because the eval exits 1 whenever fewer than `--min` pass, which is what lets it fail a build.
 - **Why `--min 6` and not `--min 5`, as the lab suggests:** that evening both models passed all five, so `--min 5` stayed green. M3 passed 5 of 5 in https://github.com/javieromolopez/TP2/actions/runs/47745150972 ($0.018850). MiMo passed 5 of 5 in https://github.com/javieromolopez/TP2/actions/runs/47745383744 ($0.006141). Both runs came after the checks were made stricter and after the `ask_student` fix (PR #10), and both are the first full passes for either model.
 - Before the secret existed, the workflow still ran on every push. In https://github.com/javieromolopez/TP2/actions/runs/47650846412 the eval job printed "OPENROUTER_API_KEY is not a secret in this repository, so the billed eval did not run" and passed; that was not a billed run.
-- **Cost of the four billed runs:** $0.0477 (the sums of each run's table).
+- **Red on a push, not recorded until December 7:** https://github.com/javieromolopez/TP2/actions/runs/47745103369. The push that merged PR #10 ran the eval with the defaults (`minimax/minimax-m3`, `--min 4`): **3 of 5, $0.018096**, so the job failed. `mcp` failed with "never called ask_student" and `save` with "never called save_result". So "both models passed all five that evening" above holds only for the runs started by hand: M3 passed 5 of 5 twice and 3 of 5 once.
+- **Cost of the four billed runs:** $0.0477 (the sums of each run's table). With the push run: **$0.0658** for five.
 
 ### The skill: `review-pass`
 
