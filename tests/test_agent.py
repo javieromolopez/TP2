@@ -521,3 +521,13 @@ async def test_the_model_is_told_which_letter_the_student_chose():
     graded = json.loads(tool_results(llm)[-1])
     assert graded["student_letter"] == "C"                                     # the letter the server graded
     assert graded["correct"] is False and graded["correct_letter"] == "A"
+
+
+async def test_a_grade_that_is_not_json_does_not_crash_the_run():
+    """Review of PR #10: ask_student parses the grade to add the letter; a reply it cannot parse is passed on."""
+    class FakeMCP:
+        async def call_tool(self, name, args):
+            return NS(content=[NS(text="not json")], is_error=False)
+
+    text = await agent.ask_student(FakeMCP(), Student("B"), ASK, {"q1": Q}, set())
+    assert "not json" in text and '"student_letter": "B"' in text
