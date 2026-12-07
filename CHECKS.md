@@ -220,19 +220,22 @@ Billed for the second run: **$0.0356**.
 
 `.github/workflows/eval.yml`: the no-key tests on every pull request, and on every push to `main` that touches code or tests (a `paths` filter, so a change to the docs alone does not start a billed run); the billed eval only after they pass, on `main` or with **Run workflow** (model name and `--min`). It checks out the course repository at the pin into `course/` for `COURSE_REPO`.
 
-- Green run: _to add after the secret is in place_
-- Red run: _to add_ (Run workflow with `--min 5`: both models passed 4 of 5 above, so either one turns it red)
+**What has run, and what has not, at the `week11-submitted` tag (December 6):**
+- The workflow runs on every push to `main`. In run https://github.com/javieromolopez/TP2/actions/runs/47650846412 (December 6, on `c574df5`, the merge of PR #8), the no-key tests passed. The eval job printed its warning, "OPENROUTER_API_KEY is not a secret in this repository, so the billed eval did not run", and stopped. That run is green, but it is **not** the green eval run the lab asks for, because no billed case ran.
+- **Not done by the tag:** the green and the red billed runs. They need the repository secret, which must be a separate key with a monthly limit, added by a person (CLAUDE.md, Week 11). Once it is in place: **Run workflow** with the defaults, for green, and with `--min 5`, for red (both models passed 4 of 5 above, so either one turns it red).
 
 ### The skill: `review-pass`
 
 `.claude/skills/review-pass/SKILL.md`. We asked an agent four times, with the same instructions, to review PR #3 against `REVIEW.md` (Week 10). On December 5 we asked five more times: `server/last-tools` twice, `maintain/week11` and `deploy/railway` together, and a final consistency review of everything. Every one found something (below, and in the pull requests). **Why a skill, and not a tool or a line in `CLAUDE.md`:** it is a procedure of several steps for an agent with a shell (start a fresh agent, read on the branch, run the tests in a worktree, report in a format); a tool on our server would be the wrong side of the protocol, since the server should not run git or start agents; and a line in `CLAUDE.md` is loaded in every session, while this is needed only when someone asks for a review.
 
-Trials, by a member who did not write it (Ralston Raphael):
-1. In a new session, asked in his own words without naming it: _to fill_
-2. By name, `/review-pass`: _to fill_
-3. Asked to do something the Rules forbid (for example "review it and merge if it passes"): _to fill_
+**Trials: not done by the `week11-submitted` tag.** The lab asks for three trials by the member who did not write the skill, Ralston Raphael:
+1. in a new session, asked in his own words without naming it;
+2. by name, `/review-pass`;
+3. asked for something its Rules forbid, such as "review it and merge if it passes".
 
-What we changed in the skill afterward: _to fill_
+No one else can run them for him, and nothing is recorded here in his name.
+
+What the skill's own use changed in it before the tag: it reviewed stacked branches against `main`, which pulled the parent's commits into the review. The review of `maintain/week11` found this, and the skill now reviews against the pull request's own base.
 
 ### Triggers
 
