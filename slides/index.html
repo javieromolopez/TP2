@@ -235,6 +235,9 @@ table.t td code{font-size:25px}
 .fix{font-size:32px}
 .walkcap{font-size:31px}
 .walkhint{font-size:22px}
+/* Ralston's slides carry his name, faintly, at the top right */
+.slide[data-who="Ralston"]::after{content:"Ralston";position:absolute;right:140px;top:58px;font:600 22px var(--mono);
+  letter-spacing:.1em;text-transform:uppercase;color:rgba(47,49,55,.3);pointer-events:none}
 </style>
 </head>
 <body>
