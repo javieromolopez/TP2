@@ -512,3 +512,12 @@ async def test_a_student_at_the_keyboard_gets_three_tries_then_the_question_is_l
     assert tool_results(llm)[-1].startswith("ERROR") and "3 tries" in tool_results(llm)[-1]
     assert server.QUESTIONS["q1"].get("graded") is not True
     assert capsys.readouterr().out.count(Q["stem"]) == 3                      # shown before each try
+
+
+# ---- the Railway run of December 6: the model wrote "You picked A" when the student picked B and C --
+async def test_the_model_is_told_which_letter_the_student_chose():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Ok."))
+    await run("Quiz me", M, server.mcp, llm, student=Student("c"))
+    graded = json.loads(tool_results(llm)[-1])
+    assert graded["student_letter"] == "C"                                     # the letter the server graded
+    assert graded["correct"] is False and graded["correct_letter"] == "A"
