@@ -221,7 +221,7 @@ Billed for the second run: **$0.0356**.
 `.github/workflows/eval.yml`: the no-key tests on every pull request, and on every push to `main` that touches code or tests (a `paths` filter, so a change to the docs alone does not start a billed run); the billed eval only after they pass, on `main` or with **Run workflow** (model name and `--min`). It checks out the course repository at the pin into `course/` for `COURSE_REPO`.
 
 **What has run, and what has not, at the `week11-submitted` tag (December 6):**
-- The workflow runs on every push to `main`. In the latest run, https://github.com/javieromolopez/TP2/actions/runs/47650846412, the no-key tests passed. The eval job printed its warning, "OPENROUTER_API_KEY is not a secret in this repository, so the billed eval did not run", and stopped. That run is green, but it is **not** the green eval run the lab asks for, because no billed case ran.
+- The workflow runs on every push to `main`. In run https://github.com/javieromolopez/TP2/actions/runs/47650846412 (December 6, on `c574df5`, the merge of PR #8), the no-key tests passed. The eval job printed its warning, "OPENROUTER_API_KEY is not a secret in this repository, so the billed eval did not run", and stopped. That run is green, but it is **not** the green eval run the lab asks for, because no billed case ran.
 - **Not done by the tag:** the green and the red billed runs. They need the repository secret, which must be a separate key with a monthly limit, added by a person (CLAUDE.md, Week 11). Once it is in place: **Run workflow** with the defaults, for green, and with `--min 5`, for red (both models passed 4 of 5 above, so either one turns it red).
 
 ### The skill: `review-pass`
