@@ -12,16 +12,16 @@ The deck is `slides/index.html`: open it in a browser, press **F** for full scre
 
 Our audience is CS students. Say "the server checks the quote is really on the page" before you say "MCP" or "schema".
 
-R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 15") and at the top of the speaker notes (**N**).
+R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 16") and at the top of the speaker notes (**N**).
 
 ## Before class (Monday morning)
 
 - [ ] `git pull` on both laptops; `python -m pytest -q` passes (no key needed).
 - [ ] The course clone is at the pin: `git -C ../ai-integration-course log -1 --format=%h` prints `8f67c70`.
 - [ ] **Terminal 1 (R): Claude Code.**
-  - Start it in the TP2 folder with the virtual environment active.
-  - Approve the `course` server; `/mcp` shows it connected.
-  - Do one practice quiz, then `/clear`.
+  - In the TP2 folder with the virtual environment active, start it with only our server: `claude --strict-mcp-config --mcp-config .mcp.json --setting-sources project,local` (otherwise every MCP server on that laptop loads, and in Week 9 the model reached for an unrelated `moodle` server). If your user-level `~/.claude/CLAUDE.md` sets a chat style, add `--append-system-prompt` with one line asking for plain sentences and course tools only: `--setting-sources` does not turn the user CLAUDE.md off.
+  - `/mcp` shows `course` connected with 8 tools.
+  - Do one practice quiz and ask it to save: the hook's permission prompt must appear. Then **exit and start it again with the same command**. `/clear` keeps the same server process, so the practice quiz's questions and checks (8 per process) would still count.
 - [ ] **Terminal 2 (J): our loop.**
   - Activate the venv and set `OPENROUTER_API_KEY`.
   - Run one practice quiz with `--model xiaomi/mimo-v2.6-flash`. It takes about 30 seconds and costs about $0.002.
@@ -32,7 +32,7 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 
 ## Timeline
 
-**About 13:50: almost four minutes over the 10 minutes the sheet gives each team.** We chose to keep everything (December 6). If the professor cuts us off, the order below already puts the required parts early: both live demos are done by 7:55. If we must cut on the spot: skip slide 14 (models), then 15 (design choices), then say only steps 3 and 5 of slide 6.
+**About 13:55: almost four minutes over the 10 minutes the sheet gives each team.** We chose to keep everything (December 6). If the professor cuts us off, the order below already puts the required parts early: both live demos are done by 7:55. If we must cut on the spot: skip slide 14 (models), then 15 (design choices), then say only steps 3 and 5 of slide 6.
 
 | Time | Who | Slide | What |
 |---|---|---|---|
@@ -48,10 +48,10 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 | 10:00 | J | 14 | Two models on our task (45 s) |
 | 10:45 | J | 15 | Design choices: upside and trade-off (50 s) |
 | 11:35 | J | 16 | **What failed:** the model gave away the key (50 s) |
-| 12:25 | J | 17 | **Live on Railway:** the model invented my answers (40 s) |
+| 12:25 | J | 17 | **On Railway (recorded):** the model invented my answers; the program's line was right (40 s) |
 | — | J | 18 | What the reviews caught: **skip** |
 | 13:05 | J | 19 | **The cost ledger** (30 s) |
-| 13:35 | R | 20 | Close, questions (15 s) |
+| 13:35 | R | 20 | Close, the next step, questions (20 s) |
 
 Ralston talks for the first six minutes and the last fifteen seconds; Javier for the middle seven and a half. Hand-offs:
 - R → J: "Same server, same task. Javier will run it in our own loop."
@@ -71,7 +71,7 @@ Ralston talks for the first six minutes and the last fifteen seconds; Javier for
 
 - [x] ~~Record the Claude Code transcript~~ Done December 6 (`transcripts/tp2-claude-code.txt`), and its real lines are on backup slide 6. Still worth one interactive practice quiz in Claude Code before class.
 - [ ] `ANNOTATION.md`: both of us able to explain every answer without notes (the Defense asks about it); rewrite what we can't.
-- [ ] Ralston: the three skill trials in CHECKS.md, Week 11.
+- [x] Ralston: the three skill trials in CHECKS.md, Week 11.
 - [ ] Add the repository secret, then record one green and one red Actions run in CHECKS.md.
 - [x] ~~The `orclaude` cost in the README ledger~~ Done for December 6; the Week 9 session's cost was never recorded.
 - [x] ~~Deploy to Railway~~ Done December 6: 401 without the token, and a quiz through it from both hosts (CHECKS.md, The deployed server).

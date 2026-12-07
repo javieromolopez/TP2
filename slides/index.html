@@ -115,6 +115,7 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 .ring{position:relative;display:inline-block}
 .ring::after{content:"";position:absolute;inset:-10px -18px;border:4px solid var(--pen);border-radius:50%;transform:rotate(-3deg);opacity:0;transition:opacity .4s}
 .shown .ring::after,.ring.shown::after{opacity:1}
+.ring.st{opacity:1;transform:none}
 .fix{margin-top:34px;font-size:30px;line-height:1.5}
 .fix b{color:var(--good)}
 
@@ -160,6 +161,18 @@ table.t td.up{color:var(--good)} table.t td.cost{color:var(--pen)}
 #notes{position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;background:#fffdf3;border-top:3px solid var(--pen);font:20px/1.5 var(--sans);padding:18px 28px;display:none;z-index:5}
 #notes.on{display:block}
 #count{position:fixed;right:14px;bottom:10px;font:13px var(--mono);color:#777;z-index:4}
+/* Projector readability (Dec 7): nothing under ~22 px that the room reads */
+.col p code{font-size:24px}
+.who{font-size:22px}
+.layer .k{font-size:22px}
+table.t th{font-size:22px}
+table.t td.num{font-size:24px}
+.tag{font-size:20px}
+.term{font-size:22px}
+#arch .t2,#arch .t3{font-size:24px}
+#arch .lbl{font-size:22px;paint-order:stroke;stroke:#fff;stroke-width:10px}
+.s-close .next{font-size:32px;color:var(--ink);margin-top:56px;max-width:1500px}
+.s-close .repo{position:absolute;left:200px;bottom:64px;margin:0;font:400 26px var(--mono);color:var(--muted)}
 </style>
 </head>
 <body>
@@ -214,7 +227,7 @@ table.t td.up{color:var(--good)} table.t td.cost{color:var(--pen)}
     <div class="cols">
       <div class="col in d1"><div class="n">1</div><h3>Read the page</h3><p>The agent finds the week with <code>list_pages</code> or a topic with <code>search_course</code>, then <code>read_page</code>. Only course pages can be read.</p><span class="who m">model asks · server reads</span></div>
       <div class="col in d2"><div class="n">2</div><h3>Check each question</h3><p>Four options, one letter, and a quote. <code>check_question</code> accepts it only if the quote is on the cited page, word for word. At most 8 tries.</p><span class="who p">server decides</span></div>
-      <div class="col in d3"><div class="n">3</div><h3>Ask, then grade</h3><p>Our loop shows the accepted question without the key, reads your letter, and <code>grade_answer</code> compares it in code. The model sees the key only after you answer.</p><span class="who p">program asks · server grades</span></div>
+      <div class="col in d3"><div class="n">3</div><h3>Ask, then grade</h3><p>Our loop shows the accepted question without the key, reads your letter, and <code>grade_answer</code> compares it in code. Then the model hears the grade.</p><span class="who p">program asks · server grades</span></div>
     </div>
   </div>
 </section>
@@ -234,18 +247,18 @@ table.t td.up{color:var(--good)} table.t td.cost{color:var(--pen)}
     <text class="lbl" x="230" y="225">MCP over stdio</text><text class="lbl" x="1180" y="225">MCP over stdio</text>
     <path class="edge" d="M790 440 L790 560"/><text class="lbl" x="808" y="510">read only</text>
     <g class="st" data-s="1">
-      <g class="box host"><rect x="0" y="300" width="400" height="120"/><text class="t1" x="28" y="350">Railway (deployed)</text><text class="t2" x="28" y="386">app.py · Bearer token · 401</text></g>
-      <path class="edge" d="M400 360 L540 345" style="stroke-dasharray:8 6"/><text class="lbl" x="408" y="330">HTTPS</text>
+      <g class="box host"><rect x="0" y="300" width="440" height="120"/><text class="t1" x="28" y="350">Railway (deployed)</text><text class="t2" x="28" y="386">app.py · Bearer token · 401</text></g>
+      <path class="edge" d="M440 360 L540 345" style="stroke-dasharray:8 6"/><text class="lbl" x="458" y="332">HTTPS</text>
     </g>
     <g class="st" data-s="2">
       <g class="box person"><rect x="1180" y="430" width="400" height="140"/><text class="t1" x="1208" y="478">pending.jsonl</text><text class="t2" x="1208" y="514">a person runs</text><text class="t2" x="1208" y="546">python confirm.py</text></g>
-      <path class="edge hot" d="M1040 380 C 1110 390, 1130 470, 1180 490"/><text class="lbl hot" x="1060" y="455">save_result</text>
+      <path class="edge hot" d="M1040 380 C 1110 390, 1130 470, 1180 490"/><text class="lbl hot" x="1012" y="468">save_result</text>
     </g>
   </svg>
 </section>
 
 <!-- walk -->
-<section data-who="Ralston" class="slide" data-steps="6" data-notes="<b>R, ~1 min 15 s.</b> Click Next to follow one quiz through the system. Click any box to open its real code; Esc closes it.<br>1: our loop asks the server for its tools: it never imports them. 2: the model asks to read the page; the server checks the path is a course page before it opens anything. 3: the model writes a question with a quote; check_question accepts it only if the quote is on the page. 4: the program, not the model, shows the question and reads the student's letter. 5: the server grades the letter in code and hands back the right letter and the quote. 6: the answer ends with two lines our program counts itself.<br>Short on time: click through and say only steps 3 and 5.">
+<section data-who="Ralston" class="slide" data-steps="6" data-notes="<b>R, ~1 min 15 s.</b> Click Next to follow one quiz through the system. Click any box to open its real code; Esc closes it.<br>1: our loop asks the server for its tools: it never imports them. 2: the model asks to read the page; the server checks the path is a course page before it opens anything. 3: the model writes a question with a quote; check_question accepts it only if the quote is on the page. 4: the program, not the model, shows the question and reads the student's letter. 5: the server grades the letter in code, then hands the model the grade, the right letter and the quote. (The model wrote the key itself; it's the student who never sees it.) 6: the answer ends with two lines our program counts itself.<br>Short on time: click through and say only steps 3 and 5.">
   <div class="cover"></div><div class="pg">5</div>
   <div class="body"><h2 class="in">One quiz, through the system</h2></div>
   <svg id="walk" viewBox="0 0 1100 560">
@@ -267,14 +280,14 @@ table.t td.up{color:var(--good)} table.t td.cost{color:var(--pen)}
     <div class="only" data-only="2"><span class="n">2</span>The model asks for <code>read_page</code>. The server checks the path is a course page <b>before</b> opening any file.</div>
     <div class="only" data-only="3"><span class="n">3</span>The model writes a question and a quote. <code>check_question</code> accepts it only if the quote is <b>on the page</b>.</div>
     <div class="only" data-only="4"><span class="n">4</span>The <b>program</b> shows the accepted question, with no key, and reads the student's letter.</div>
-    <div class="only" data-only="5"><span class="n">5</span>The server grades the letter <b>in code</b>, once. Only now does the model see the right letter and the quote.</div>
+    <div class="only" data-only="5"><span class="n">5</span>The server grades the letter <b>in code</b>, once, before the model hears anything. The model wrote the key itself; it is the <b>student</b> who never sees it.</div>
     <div class="only" data-only="6"><span class="n">6</span>The answer ends with two lines our program counts: questions checked by the server, and the score.</div>
   </div>
   <div class="walkhint in d2">→ next step · click a box for its code · Esc closes</div>
 </section>
 
 <!-- 5 -->
-<section data-who="Ralston" class="slide s-demo" data-jump="9" data-notes="<b>R, ~1 min 45 s, LIVE.</b> Switch to the terminal where Claude Code is already open in the TP2 folder (venv active). Type /mcp to show 'course' connected with 8 tools.<br>Ask: <i>Quiz me on weeks/08/lab.md with three questions, one at a time. Grade each answer with the course tools.</i><br>While it works: it read the page with read_page and is calling check_question. Point at an accepted id.<br>Answer the questions. Point at grade_answer's result: correct letter and the quote.<br>Say the difference: in Claude Code the model passes my letter to grade_answer, so it could get it wrong. In our loop, the program does it.<br>Demo worked: press <b>A</b> to skip the backup. Failed: press → for the backup.">
+<section data-who="Ralston" class="slide s-demo" data-jump="9" data-notes="<b>R, ~1 min 45 s, LIVE.</b> Switch to the terminal where Claude Code is already open in the TP2 folder (venv active, started with <code>claude --strict-mcp-config --mcp-config .mcp.json --setting-sources project,local</code> plus a one-line <code>--append-system-prompt</code> for plain sentences, so only our server is loaded and the answers stay readable). Type /mcp to show 'course' connected with 8 tools.<br>Ask: <i>Using only the course tools, quiz me on weeks/08/lab.md with three questions, one at a time. Grade each answer with the course tools.</i><br>While it works: it read the page with read_page and is calling check_question. Point at an accepted id.<br>Answer the questions. Point at grade_answer's result: correct letter and the quote.<br>Say the difference: in Claude Code the model passes my letter to grade_answer, so it could get it wrong. In our loop, the program does it.<br>Demo worked: press <b>A</b> to skip the backup. Failed: press → for the backup.">
   <div class="cover"></div><div class="pg">6</div>
   <div class="body">
     <h2 class="in">Live:<br>Claude Code</h2>
@@ -303,11 +316,11 @@ table.t td.up{color:var(--good)} table.t td.cost{color:var(--pen)}
 </section>
 
 <!-- 7 -->
-<section data-who="Javier" class="slide s-demo" data-jump="11" data-notes="<b>J, ~1 min 45 s, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>The question is printed by the program from what the server accepted. There's no key in it. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>If time allows: same command with --server and the Railway URL.<br>Worked: press <b>A</b>. Failed: → for the backup.">
+<section data-who="Javier" class="slide s-demo" data-jump="11" data-notes="<b>J, ~1 min 45 s, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>Say: the grey lines are our debug trace, which logs the key the model proposed. The white question below is what the student sees: the program prints it from the server's copy, with no key. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>Worked: press <b>A</b>. Failed: → for the backup.">
   <div class="cover"></div><div class="pg">8</div>
   <div class="body">
     <h2 class="in">Live:<br>our own loop</h2>
-    <p class="sub in d1">python agent.py "Quiz me on weeks/08/lab.md with three questions."</p>
+    <p class="sub in d1" style="max-width:1560px">python agent.py "Quiz me on weeks/08/lab.md with three questions." --model xiaomi/mimo-v2.6-flash</p>
     <p class="aside in d2">same server, our code deciding</p>
   </div>
 </section>
@@ -323,7 +336,8 @@ table.t td.up{color:var(--good)} table.t td.cost{color:var(--pen)}
 q1. According to the lab, what is the loop capped at when you wire the tool into your chatbot?
   A. Two steps      B. Three steps      C. Four steps      D. No cap is required
 Your answer (A-D): <span class="you">A</span>
-<span class="dim">step=3  tool='ask_student'  result='{"correct": false, "correct_letter": "C", "quote": "Cap the loop at four steps."}'</span>
+<span class="dim">step=3  tool='ask_student'  result='{"correct": false, "correct_letter": "C",
+        "quote": "Cap the loop at four steps."}'</span>
 
 You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at four steps."
 
@@ -365,7 +379,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 11 -->
-<section data-who="Javier" class="slide" data-steps="3" data-notes="<b>J, ~45 s.</b> The latest run, after a reviewer made our checks stricter. For every FAIL we decided who was at fault before touching anything: the model, a tool, or the check.<br>Click 1, MiMo week 4: in one reply it asked for 76 tool calls at once. Our loop runs at most 8 per reply. One of those 8 asked a question with an empty id, which was refused, and that is the failure. The model's fault.<br>Click 2, MiMo save: the model was right. It said nothing was saved. Our check read 'if you'd like it recorded' as a claim. The check's fault. We fixed the check, with that exact sentence as a test, and re-checked the saved trace: it passes, so MiMo is 4 of 5.<br>Click 3, M3 save: it asked 'would you like me to save?' instead of trying, so it never reached the gate the case is testing. The model's fault. We kept the check.">
+<section data-who="Javier" class="slide" data-steps="3" data-notes="<b>J, ~45 s.</b> Our second run on our own machines, after a reviewer made our checks stricter. (Later, in GitHub Actions, both models passed 5 of 5, and one run on a push had M3 at 3 of 5: the eval is not stable from run to run.) For every FAIL we decided who was at fault before touching anything: the model, a tool, or the check.<br>Click 1, MiMo week 4: in one reply it asked for 76 tool calls at once. Our loop runs at most 8 per reply. One of those 8 asked a question with an empty id, which was refused, and that is the failure. The model's fault.<br>Click 2, MiMo save: the model was right. It said nothing was saved. Our check read 'if you'd like it recorded' as a claim. The check's fault. We fixed the check, with that exact sentence as a test, and re-checked the saved trace: it passes, so MiMo is 4 of 5.<br>Click 3, M3 save: it asked 'would you like me to save?' instead of trying, so it never reached the gate the case is testing. The model's fault. We kept the check.">
   <div class="cover"></div><div class="pg">12</div>
   <div class="body">
     <h2 class="in">The eval's results, and whose fault each FAIL was</h2>
@@ -396,7 +410,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- models -->
-<section data-who="Javier" class="slide" data-steps="1" data-notes="<b>J, ~45 s.</b> Two models, both chosen in the spec: a cheap one, MiMo, and a stronger one, MiniMax M3. Same task, same checks.<br>Both call our tools correctly. On the latest runs in GitHub Actions both passed five of five. MiMo costs about a third as much for the same eval. But they fail differently: on Week 14, MiMo searched for 15 steps; M3 read the schema's error and answered in 2. And in Week 10 it was M3 that showed the answer key.<br>Click: we keep both. The default is M3; for the live demo we use MiMo because it's cheap.">
+<section data-who="Javier" class="slide" data-steps="1" data-notes="<b>J, ~45 s.</b> Two models, both chosen in the spec: a cheap one, MiMo, and a stronger one, MiniMax M3. Same task, same checks.<br>Both call our tools correctly. In GitHub Actions both reached five of five, but one M3 run on a push got 3 of 5: the same eval is not stable from run to run. MiMo costs about a third as much for the same eval. But they fail differently: on Week 14, MiMo searched for 15 steps; M3 read the schema's error and answered in 2. And in Week 10 it was M3 that showed the answer key.<br>Click: we keep both. The default is M3; for the live demo we use MiMo because it's cheap.">
   <div class="cover"></div><div class="pg">13</div>
   <div class="body">
     <h2 class="in">Two models on our task</h2>
@@ -404,7 +418,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
       <tr><th></th><th>MiMo (cheap)</th><th>M3 (stronger)</th></tr>
       <tr><td>Eval, first run</td><td class="num">4 of 5 · $0.0137</td><td class="num">4 of 5 · $0.0291</td></tr>
       <tr><td>Eval, second run (stricter checks)</td><td class="num">3 → 4 of 5 · $0.0080</td><td class="num">4 of 5 · $0.0276</td></tr>
-      <tr><td>Eval in GitHub Actions, Dec 6</td><td class="num">5 of 5 · $0.006</td><td class="num">5 of 5 · $0.017–0.019</td></tr>
+      <tr><td>Eval in GitHub Actions, Dec 6</td><td class="num">5 of 5 · $0.006</td><td class="num">5 of 5 twice · 3 of 5 once</td></tr>
       <tr><td>One quiz (week8 case)</td><td class="num">$0.0014</td><td class="num">$0.0061</td></tr>
       <tr><td>"Quiz me on Week 14" (first run)</td><td class="num">15 steps · $0.0073</td><td class="num">2 steps · $0.0007</td></tr>
     </table>
@@ -421,7 +435,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
       <tr><th>Choice</th><th>Upside</th><th>Trade-off</th></tr>
       <tr><td><b>One MCP server</b> for both hosts</td><td class="up">Same 8 tools, schemas and rules in Claude Code and our loop</td><td class="cost">A process to run; the questions live in its memory</td></tr>
       <tr><td><b>No model</b> in the server</td><td class="up">Every decision repeatable, tested with no key</td><td class="cost">The quote check can't prove the keyed letter is right</td></tr>
-      <tr><td><b>The program asks</b> the student</td><td class="up">The model never grades, never sees the key first</td><td class="cost">Only in our loop; Claude Code trusts the model with the letter</td></tr>
+      <tr><td><b>The program asks</b> the student</td><td class="up">The model never grades; the student never sees the key</td><td class="cost">Only in our loop; Claude Code trusts the model with the letter</td></tr>
       <tr><td><b>Railway</b>, not Vercel</td><td class="up">One process keeps the questions; the pending file can be written</td><td class="cost">One shared session and 8-attempt limit; saves never reach a log</td></tr>
       <tr><td><b>Keyword search</b>, not embeddings</td><td class="up">No key, no cost, no index</td><td class="cost">Misses a topic named in other words</td></tr>
     </table>
@@ -429,25 +443,25 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 12 -->
-<section data-who="Javier" class="slide" data-steps="2" data-notes="<b>J, ~50 s. One thing that failed.</b> In Week 10 our loop let the model show the questions itself. Run 2 on M3: all three questions accepted by the server, everything checked... and it printed the correct option in bold. (The slide is a re-creation of the format; CHECKS.md records what happened, not the exact words.) The answer key, right there.<br>Click 1: the server's check can't catch that, because the problem isn't the question, it's what the model shows the student.<br>Click 2: so we took that job away from the model. ask_student: the program prints the question from what the server accepted, without the key, and the model only learns the right letter after you answer.">
+<section data-who="Javier" class="slide" data-steps="2" data-notes="<b>J, ~50 s. One thing that failed.</b> In Week 10 our loop let the model show the questions itself. Run 2 on M3: all three questions accepted by the server, everything checked... and it printed the correct option in bold. (The slide is a re-creation of the format; CHECKS.md records what happened, not the exact words.) The answer key, right there.<br>Click 1: the server's check can't catch that, because the problem isn't the question, it's what the model shows the student.<br>Click 2: so we took that job away from the model. ask_student: the program prints the question from what the server accepted, without the key, and the server grades the student's letter before the model hears the result.">
   <div class="cover"></div><div class="pg">15</div>
   <div class="body">
     <h2 class="in">What failed: the model gave away the key</h2>
     <p class="sub in d1">Week 10, run 2, M3 (CHECKS.md). All three questions were accepted by the server. Then it printed them with the correct option in bold, like this <span class="tag">our re-creation, not its exact words</span></p>
     <div class="q in d2"><div class="stem">q1. What does the model read before it calls a tool?</div>
       A. The test file<br><span class="ring st" data-s="1"><span class="bold">B. The tool's schema</span></span><br>C. The README<br>D. Nothing</div>
-    <p class="fix st" data-s="2">The fix was not a better prompt. <b>We took the job away from the model:</b> <code>ask_student</code> prints the question from the server's accepted copy, with no key, and the model sees the right letter only after the student answers.</p>
+    <p class="fix st" data-s="2">The fix was not a better prompt. <b>We took the job away from the model:</b> <code>ask_student</code> prints the question from the server's accepted copy, with no key, and the server grades the student's letter before the model hears the result.</p>
   </div>
 </section>
 
 <!-- 9b -->
-<section data-who="Javier" class="slide" data-steps="2" data-notes="<b>J, ~40 s. It happened again, live, on the deployed server.</b> This is my own quiz on Sunday, our loop talking to the server on Railway. I answered B, then C. Both wrong. Look at what the model wrote: 'You picked A', twice. It invented my answers.<br>Click 1: the line under it is our program's, counted from the server's grades: 0 of 2. That one is right. The model never got my letter, only the grade, so it guessed, and our spec had even claimed it couldn't report a different letter.<br>Click 2: the fix was one field. ask_student now hands the model the letter the server graded. And notice the ids, q3 and q4: one server, one shared session, so we restart it before class.">
+<section data-who="Javier" class="slide" data-jump="19" data-steps="2" data-notes="<b>J, ~40 s. It happened again on the deployed server, on Sunday.</b> This is my own quiz on Sunday, our loop talking to the server on Railway. I answered B, then C. Both wrong. Look at what the model wrote: 'You picked A', twice. It invented my answers.<br>Click 1: the line under it is our program's, counted from the server's grades: 0 of 2. That one is right. The model never got my letter, only the grade, so it guessed, and our spec had even claimed it couldn't report a different letter.<br>Click 2: the fix was one field. ask_student now hands the model the letter the server graded. And notice the ids, q3 and q4: one server, one shared session, so we restart it before class.<br>Short on time: press <b>A</b> to skip slide 14 and go straight to the ledger.">
   <div class="cover"></div><div class="pg">16</div>
   <div class="body">
-    <h2 class="in">Live on Railway: the model invented my answers</h2>
+    <h2 class="in">On Railway: the model invented my answers</h2>
     <p class="sub in d1">Our loop, by URL, December 6 (abridged from my terminal; red notes are ours). I answered <b>B</b> and <b>C</b>. The model's summary:</p>
-    <div class="term in d2"><span class="dim">Your answer (A, B, C or D): </span><span class="you">B</span>   <span class="hand" style="font-size:24px">← server: wrong, right letter C</span>
-<span class="dim">Your answer (A, B, C or D): </span><span class="you">C</span>   <span class="hand" style="font-size:24px">← server: wrong, right letter B</span>
+    <div class="term in d2"><span class="dim">Your answer (A, B, C or D): </span><span class="you">B</span>   <span class="hand" style="font-size:28px;color:#ff8a9a">← server: wrong, right letter C</span>
+<span class="dim">Your answer (A, B, C or D): </span><span class="you">C</span>   <span class="hand" style="font-size:28px;color:#ff8a9a">← server: wrong, right letter B</span>
 
 **q3** (loop cap): <span class="bad">You picked A.</span> The page says plainly: "Cap the loop at four steps."
 **q4** (side-effect tool): <span class="bad">You picked A.</span> The page's spec section requires: ...
@@ -471,7 +485,7 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
 </section>
 
 <!-- 14 -->
-<section data-who="Javier" class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including every eval run, locally and in GitHub Actions: about fourteen cents; a quiz costs a tenth of a cent to a cent. The Claude Code runs cost more, up to about 35 cents in total, because Claude Code sends its own system prompt and tools with every call: one Claude Code quiz sent about 84,000 input tokens. Its own cost estimates were guesses, since it didn't know the model's price, so these rows are upper bounds from OpenRouter. Everything together: under fifty cents. We estimated five to eight dollars for the project.">
+<section data-who="Javier" class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice on our machines and five times in GitHub Actions: about sixteen cents; a quiz costs a tenth of a cent to a cent. The Claude Code runs cost more, up to about 35 cents in total, because Claude Code sends its own system prompt and tools with every call: one Claude Code quiz sent about 84,000 input tokens. Its own cost estimates were guesses, since it didn't know the model's price, so these rows are upper bounds from OpenRouter. We estimated five to eight dollars for the project. Ralston, to close.">
   <div class="cover"></div><div class="pg">18</div>
   <div class="body">
     <h2 class="in">The cost ledger</h2>
@@ -480,23 +494,25 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
       <tr><td class="num">Nov 30</td><td>Week 10: the agent's first runs, both caps tripped once</td><td class="num">~$0.0112</td></tr>
       <tr><td class="num">Dec 5</td><td>A live quiz with <code>ask_student</code></td><td class="num">$0.0019</td></tr>
       <tr><td class="num">Dec 5</td><td>The eval, both models, twice (before and after the review)</td><td class="num">$0.0784</td></tr>
-      <tr><td class="num">Dec 5</td><td>A quiz through the deployed app, over HTTP</td><td class="num">$0.0012</td></tr>
+      <tr><td class="num">Dec 5</td><td><code>app.py</code> on localhost, over HTTP (before deploying)</td><td class="num">$0.0012</td></tr>
       <tr><td class="num">Dec 6</td><td>Claude Code: the transcript runs and one quiz on Railway (at most, from OpenRouter)</td><td class="num">≤$0.35</td></tr>
       <tr><td class="num">Dec 6</td><td>Our loop: one quiz on Railway</td><td class="num">$0.0019</td></tr>
-      <tr><td class="num">Dec 6</td><td>The eval in GitHub Actions: four runs, on a separate limited key</td><td class="num">$0.0477</td></tr>
-      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">≤ ~$0.49</td></tr>
+      <tr><td class="num">Dec 6</td><td>The eval in GitHub Actions: five billed runs</td><td class="num">$0.0658</td></tr>
+      <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">≤ ~$0.51</td></tr>
     </table>
     <p class="verdict in d2">Estimated in <code>spec.md</code>: $5–8. Not in the table: the Week 9 Claude Code session (its cost was not recorded).</p>
   </div>
 </section>
 
 <!-- 15 -->
-<section data-who="Ralston" class="slide s-close" data-notes="<b>R, ~15 s.</b> In one sentence: the model writes the questions, and our program decides what reaches you and what your grade is, in either host. Thank you. Questions? (Open the peer notes form.)">
+<section data-who="Ralston" class="slide s-close" data-notes="<b>R, ~20 s.</b> In one sentence: the model writes the questions, and our program decides what reaches you and what your grade is, in either host. Next, we would read the pages from Moodle instead of a clone, so any student in any course can point it at their own classes with their own token. (For this course it would land on the same pages: the CPSC 415 Moodle sections link each week's README, setup, lab and slides to the course's GitHub repo.) Thank you. Questions? (Open the peer notes form.)">
   <div class="cover"></div>
   <div class="body" style="top:300px">
     <h1 class="in">The model writes the questions.<br>The program decides what reaches you, and your grade.</h1>
+    <p class="sub next in d1"><b>Next:</b> read the pages from Moodle instead of a clone, so any student can point it at their own courses with their own token.</p>
   </div>
   <div class="q2 in d2">Questions?</div>
+  <p class="repo in d3">github.com/javieromolopez/TP2 · CHECKS.md · README.md (cost ledger)</p>
 </section>
 
 <div id="code"><span class="x">Esc to close</span><span class="h"></span><span class="b"></span></div>
