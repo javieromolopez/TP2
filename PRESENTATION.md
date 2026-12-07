@@ -22,7 +22,7 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
   - In the TP2 folder with the virtual environment active, start it with only our server: `claude --strict-mcp-config --mcp-config .mcp.json --setting-sources project,local` (otherwise every MCP server on that laptop loads, and in Week 9 the model reached for an unrelated `moodle` server). If your user-level `~/.claude/CLAUDE.md` sets a chat style, add `--append-system-prompt` with one line asking for plain sentences and course tools only: `--setting-sources` does not turn the user CLAUDE.md off.
   - `/mcp` shows `course` connected with 8 tools.
   - Do one practice quiz and ask it to save: the hook's permission prompt must appear. Then **exit and start it again with the same command**. `/clear` keeps the same server process, so the practice quiz's questions and checks (8 per process) would still count.
-- [ ] **Terminal 2 (J): our loop.**
+- [ ] **Terminal 2 (R, on the projector laptop): our loop.** Ralston runs both live demos (December 7), so both terminals are on his laptop.
   - Activate the venv and set `OPENROUTER_API_KEY`.
   - Run one practice quiz with `--model xiaomi/mimo-v2.6-flash`. It takes about 30 seconds and costs about $0.002.
 - [ ] **Restart the Railway service** on railway.com: every quiz shares one eight-attempt limit until a restart, and on December 6 only 2 were left (spec, Deployed server, Known limits). Then set `MCP_TOKEN` in terminal 2 and run one `--server https://tp2-production-5671d5e1.up.railway.app/mcp` quiz, and restart again right before class.
@@ -42,7 +42,7 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 | 2:20 | R | 5 | One server, two hosts (50 s) |
 | 3:10 | R | 6 | **One quiz through the system:** click through 6 steps, click a box for its code (1 min 15 s) |
 | 4:25 | R | 7 (backup 8) | **Live: Claude Code** (1 min 45 s) |
-| 6:10 | J | 9 (backup 10) | **Live: our loop** (1 min 45 s) |
+| 6:10 | R | 9 (backup 10) | **Live: our loop** (1 min 45 s) |
 | 7:55 | J | 11 | The save has three gates (35 s) |
 | 8:30 | J | 12–13 | **The eval** (the chain's Test and Maintain artifact), and whose fault each FAIL was (1 min 30 s) |
 | 10:00 | J | 14 | Two models on our task (45 s) |
@@ -53,8 +53,8 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 | 13:05 | J | 19 | **The cost ledger** (30 s) |
 | 13:35 | R | 20 | Close, the next step, questions (20 s) |
 
-Ralston talks for the first six minutes and the last twenty seconds; Javier for the middle seven and a half. Hand-offs:
-- R → J: "Same server, same task. Javier will run it in our own loop."
+Ralston talks for the first eight minutes (both live demos) and the last twenty seconds; Javier for the middle five and a half. Hand-offs:
+- R → J, after slide 9 (or its backup, 10): "Javier, over to you: what keeps it safe, and how we tested it."
 - J → R: "Ralston, to close."
 
 ## What each of us must be able to answer (the Defense asks the same)
