@@ -32,22 +32,28 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 
 ## Timeline
 
+**About 13:50: almost four minutes over the 10 minutes the sheet gives each team.** We chose to keep everything (December 6). If the professor cuts us off, the order below already puts the required parts early: both live demos are done by 7:55. If we must cut on the spot: skip slide 14 (models), then 15 (design choices), then say only steps 3 and 5 of slide 6.
+
 | Time | Who | Slide | What |
 |---|---|---|---|
 | 0:00 | R | 1–2 | What we built and the one idea (40 s) |
-| 0:40 | R | 3 | One quiz, three steps (40 s) |
-| 1:20 | R | 4 | One server, two hosts (50 s) |
-| 2:10 | R | 5 (6) | **Live: Claude Code** (1 min 45 s) |
-| 3:55 | J | 7 (8) | **Live: our loop** (1 min 45 s) |
-| 5:40 | J | 9 | The save has three gates (35 s) |
-| 6:15 | J | 10–11 | **The artifact: the eval**, and whose fault each FAIL was (1 min 30 s) |
-| 7:45 | J | 12 | **What failed:** the model gave away the key (50 s) |
-| 8:35 | J | 13 (9b) | **Live on Railway:** the model invented my answers; the program's line was right (40 s) |
-| — | J | 14 (10) | What the reviews caught: **skip** unless there is time (30 s) |
-| 9:15 | J | 15 | **The cost ledger** (30 s) |
-| 9:45 | R | 16 | Close, questions (15 s) |
+| 0:40 | R | 3 | **How we built it: the artifact chain** (1 min) |
+| 1:40 | R | 4 | One quiz, three steps (40 s) |
+| 2:20 | R | 5 | One server, two hosts (50 s) |
+| 3:10 | R | 6 | **One quiz through the system:** click through 6 steps, click a box for its code (1 min 15 s) |
+| 4:25 | R | 7 (backup 8) | **Live: Claude Code** (1 min 45 s) |
+| 6:10 | J | 9 (backup 10) | **Live: our loop** (1 min 45 s) |
+| 7:55 | J | 11 | The save has three gates (35 s) |
+| 8:30 | J | 12–13 | **The eval** (the chain's Test and Maintain artifact), and whose fault each FAIL was (1 min 30 s) |
+| 10:00 | J | 14 | Two models on our task (45 s) |
+| 10:45 | J | 15 | Design choices: upside and trade-off (50 s) |
+| 11:35 | J | 16 | **What failed:** the model gave away the key (50 s) |
+| 12:25 | J | 17 | **Live on Railway:** the model invented my answers (40 s) |
+| — | J | 18 | What the reviews caught: **skip** |
+| 13:05 | J | 19 | **The cost ledger** (30 s) |
+| 13:35 | R | 20 | Close, questions (15 s) |
 
-Ralston talks for the first four minutes and the last fifteen seconds; Javier for the middle. Hand-offs:
+Ralston talks for the first six minutes and the last fifteen seconds; Javier for the middle seven and a half. Hand-offs:
 - R → J: "Same server, same task. Javier will run it in our own loop."
 - J → R: "Ralston, to close."
 
