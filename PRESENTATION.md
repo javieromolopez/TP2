@@ -19,9 +19,9 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 - [ ] `git pull` on both laptops; `python -m pytest -q` passes (no key needed).
 - [ ] The course clone is at the pin: `git -C ../ai-integration-course log -1 --format=%h` prints `8f67c70`.
 - [ ] **Terminal 1 (R): Claude Code.**
-  - Start it in the TP2 folder with the virtual environment active.
-  - Approve the `course` server; `/mcp` shows it connected.
-  - Do one practice quiz, then `/clear`.
+  - In the TP2 folder with the virtual environment active, start it with only our server: `claude --strict-mcp-config --mcp-config .mcp.json --setting-sources project,local` (otherwise every MCP server on that laptop loads, and in Week 9 the model reached for an unrelated `moodle` server). If your user-level `~/.claude/CLAUDE.md` sets a chat style, add `--append-system-prompt` with one line asking for plain sentences and course tools only: `--setting-sources` does not turn the user CLAUDE.md off.
+  - `/mcp` shows `course` connected with 8 tools.
+  - Do one practice quiz and ask it to save: the hook's permission prompt must appear. Then **exit and start it again with the same command**. `/clear` keeps the same server process, so the practice quiz's questions and checks (8 per process) would still count.
 - [ ] **Terminal 2 (J): our loop.**
   - Activate the venv and set `OPENROUTER_API_KEY`.
   - Run one practice quiz with `--model xiaomi/mimo-v2.6-flash`. It takes about 30 seconds and costs about $0.002.
