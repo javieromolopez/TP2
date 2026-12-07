@@ -173,6 +173,68 @@ table.t td.num{font-size:24px}
 #arch .lbl{font-size:22px;paint-order:stroke;stroke:#fff;stroke-width:10px}
 .s-close .next{font-size:32px;color:var(--ink);margin-top:56px;max-width:1500px}
 .s-close .repo{position:absolute;left:200px;bottom:64px;margin:0;font:400 26px var(--mono);color:var(--muted)}
+
+/* Design polish (Dec 7). Same words on every slide; only size, spacing and alignment change.
+   Body text is 28-31 px so the back row can read it, and each slide's main block sits in the
+   space under its title instead of leaving the bottom third empty. */
+.sub{font-size:33px;max-width:1500px}
+.pennote{font-size:46px}
+.body{display:flex;flex-direction:column}
+.body > *{flex:none}
+.body > :has(+ .grow){margin-bottom:44px}   /* never closer than this to the title */
+.body > .grow{margin-top:auto}   /* the slide's main block, centred in the space under the title */
+.body > .grow:last-child,.body > .grow ~ :last-child{margin-bottom:auto}
+.s-title .body,.s-demo .body,.s-close .body{display:block}
+/* slide 2: the argument is the slide */
+.lead .sub{font-size:38px;margin-top:34px;max-width:1450px}
+.lead .pennote{font-size:52px}
+.chain ~ .pennote{font-size:40px}
+/* the artifact chain */
+.chain{gap:22px;margin-top:0}
+.stage{padding:26px 22px;border-radius:16px}
+.stage .k{font-size:20px}
+.stage h3{font-size:31px;margin:10px 0 8px}
+.stage .f{font-size:19px;overflow-wrap:anywhere}
+.stage .d{font-size:19px;line-height:1.35;overflow-wrap:anywhere}
+.stage p{font-size:24px;line-height:1.42}
+.stage:not(:last-child)::after{right:-20px;font-size:28px}
+/* three steps: equal columns, tags on one line */
+.cols{margin-top:0;gap:72px}
+.col{display:flex;flex-direction:column;border-top:3px solid var(--line);padding-top:30px}
+.col .n{font-size:92px}
+.col h3{font-size:44px;margin:16px 0 16px}
+.col p{font-size:30px}
+.col p code{font-size:26px}
+.who{margin-top:auto;align-self:flex-start;font-size:23px;padding:7px 14px}
+.col p{margin-bottom:30px}
+/* cards: gates, reviews */
+.layers{margin-top:0;gap:44px}
+.layer{padding:40px 40px 38px;border-radius:16px}
+.layer h3{font-size:40px;margin:14px 0 16px}
+.layer p{font-size:29px}
+.layer p code{font-size:25px}
+/* tables and the verdict lines under them */
+table.t{font-size:29px;margin-top:0}
+table.t th{padding:0 18px 14px}
+table.t td{padding:17px 18px}
+table.t td.num{font-size:26px}
+table.t td code{font-size:25px}
+.tag{font-size:21px}
+.verdict{font-size:29px;margin-top:28px}
+.verdict code{font-size:25px}
+.design table.t{font-size:27px}
+.design table.t td{padding:15px 18px}
+.ledger table.t td{padding:14px 18px}
+.two table.t td{padding:14px 18px}
+/* demo slides: the command looks like a command */
+.s-demo .sub.cmd{display:inline-block;background:#1e1f24;color:#e6e6e6;border-radius:14px;padding:22px 32px;font-size:31px;line-height:1.5;margin-top:44px}
+.s-demo .sub.cmd::before{content:"$ ";color:#7fd19b}
+.s-demo .sub.cmd.ask::before{content:"> ";color:#ffd479}
+/* failures and terminals */
+.q{font-size:31px;margin-top:0}
+.fix{font-size:32px}
+.walkcap{font-size:31px}
+.walkhint{font-size:22px}
 </style>
 </head>
 <body>
@@ -191,7 +253,7 @@ table.t td.num{font-size:24px}
 </section>
 
 <!-- 2 -->
-<section data-who="Ralston" class="slide" data-steps="2" data-notes="<b>R, ~30 s.</b> We're studying for the Comprehension Defense. An AI can write quiz questions fast, but it can also make up a fact and quote a page that never says it, give away the answer, or grade itself.<br>Click 1: so in our project the model writes the questions, and our program checks and grades them.<br>Click 2: the one idea for today.">
+<section data-who="Ralston" class="slide lead" data-steps="2" data-notes="<b>R, ~30 s.</b> We're studying for the Comprehension Defense. An AI can write quiz questions fast, but it can also make up a fact and quote a page that never says it, give away the answer, or grade itself.<br>Click 1: so in our project the model writes the questions, and our program checks and grades them.<br>Click 2: the one idea for today.">
   <div class="cover"></div><div class="pg">2</div>
   <div class="body">
     <h2 class="in">A quiz from an AI looks right.<br>That doesn't make it right.</h2>
@@ -207,7 +269,7 @@ table.t td.num{font-size:24px}
   <div class="body">
     <h2 class="in">How we built it: the artifact chain</h2>
     <p class="sub in d1">Six stages, one file each, in the repository. Each one decided something before the next began.</p>
-    <div class="chain in d2">
+    <div class="chain grow in d2">
       <div class="stage"><div class="k">Plan</div><h3>Intent</h3><div class="f">intent/*.md</div><div class="d">Nov 16 · tag tp2-intent-spec</div><p>What the agent may touch: course pages only. Every save is gated.</p></div>
       <div class="stage"><div class="k">Design</div><h3>Spec</h3><div class="f">spec.md</div><div class="d">Nov 16, amended since</div><p>Eight tools with their schemas; language and model per component, each with the alternative.</p></div>
       <div class="stage"><div class="k">Build</div><h3>Plan</h3><div class="f">plan.md</div><div class="d">approved Nov 23, 30, Dec 5</div><p>Files, order, risks, and the Proof: which test covers each way a run ends.</p></div>
@@ -224,7 +286,7 @@ table.t td.num{font-size:24px}
   <div class="cover"></div><div class="pg">4</div>
   <div class="body">
     <h2 class="in">One quiz, three steps</h2>
-    <div class="cols">
+    <div class="cols grow">
       <div class="col in d1"><div class="n">1</div><h3>Read the page</h3><p>The agent finds the week with <code>list_pages</code> or a topic with <code>search_course</code>, then <code>read_page</code>. Only course pages can be read.</p><span class="who m">model asks · server reads</span></div>
       <div class="col in d2"><div class="n">2</div><h3>Check each question</h3><p>Four options, one letter, and a quote. <code>check_question</code> accepts it only if the quote is on the cited page, word for word. At most 8 tries.</p><span class="who p">server decides</span></div>
       <div class="col in d3"><div class="n">3</div><h3>Ask, then grade</h3><p>Our loop shows the accepted question without the key, reads your letter, and <code>grade_answer</code> compares it in code. Then the model hears the grade.</p><span class="who p">program asks · server grades</span></div>
@@ -291,7 +353,7 @@ table.t td.num{font-size:24px}
   <div class="cover"></div><div class="pg">7</div>
   <div class="body">
     <h2 class="in">Live:<br>Claude Code</h2>
-    <p class="sub in d1">"Quiz me on weeks/08/lab.md with three questions."</p>
+    <p class="sub cmd ask in d1">"Quiz me on weeks/08/lab.md with three questions."</p>
     <p class="aside in d2">same server, a host we didn't write</p>
   </div>
 </section>
@@ -316,21 +378,21 @@ table.t td.num{font-size:24px}
 </section>
 
 <!-- 7 -->
-<section data-who="Javier" class="slide s-demo" data-jump="11" data-notes="<b>J, ~1 min 45 s, LIVE.</b> Thanks, Ralston. Same task, our own loop. In the second terminal (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>Say: the grey lines are our debug trace, which logs the key the model proposed. The white question below is what the student sees: the program prints it from the server's copy, with no key. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>Worked: press <b>A</b>. Failed: → for the backup.">
+<section data-who="Ralston" class="slide s-demo" data-jump="11" data-notes="<b>R, ~1 min 45 s, LIVE.</b> Same task, our own loop. Switch to the second terminal tab (venv active, key set):<br><code>python agent.py &quot;Quiz me on weeks/08/lab.md with three questions.&quot; --model xiaomi/mimo-v2.6-flash</code><br>Point at the trace on stderr: read_page, check_question accepted, ask_student.<br>Say: the grey lines are our debug trace, which logs the key the model proposed. The white question below is what the student sees: the program prints it from the server's copy, with no key. Answer one wrong on purpose.<br>At the end, point at the two lines under the answer: checked by the server, graded by the server. The model didn't write those, our code counted them.<br>Worked: press <b>A</b>, then hand off: <i>Javier, over to you: what keeps it safe, and how we tested it.</i> Failed: → for the backup.">
   <div class="cover"></div><div class="pg">9</div>
   <div class="body">
     <h2 class="in">Live:<br>our own loop</h2>
-    <p class="sub in d1" style="max-width:1560px">python agent.py "Quiz me on weeks/08/lab.md with three questions." --model xiaomi/mimo-v2.6-flash</p>
+    <p class="sub cmd in d1" style="max-width:1560px">python agent.py "Quiz me on weeks/08/lab.md with three questions."<br>&nbsp;&nbsp;--model xiaomi/mimo-v2.6-flash</p>
     <p class="aside in d2">same server, our code deciding</p>
   </div>
 </section>
 
 <!-- 8 backup -->
-<section data-who="Javier" class="slide" data-notes="<b>Backup, only if the loop demo failed (~40 s).</b> A real run from December 5, abridged from the terminal output, MiMo, $0.0019. The program printed q1 from the server's accepted copy, no key. The student answered A, the server said C was right and gave the quote. The last two lines are counted in code, not written by the model.">
+<section data-who="Ralston" class="slide" data-notes="<b>Backup, only if the loop demo failed (~40 s).</b> A real run from December 5, abridged from the terminal output, MiMo, $0.0019. The program printed q1 from the server's accepted copy, no key. The student answered A, the server said C was right and gave the quote. The last two lines are counted in code, not written by the model.<br>Then hand off: <i>Javier, over to you: what keeps it safe, and how we tested it.</i>">
   <div class="cover"></div><div class="pg">10</div>
   <div class="body">
     <h2>Backup: our loop, December 5 <span class="tag">abridged</span></h2>
-    <div class="term"><span class="dim">step=1  tool='read_page'  arguments='{"path": "weeks/08/lab.md"}'</span>
+    <div class="term grow"><span class="dim">step=1  tool='read_page'  arguments='{"path": "weeks/08/lab.md"}'</span>
 <span class="dim">step=2  tool='check_question' ...  result='{"accepted": true, "question_id": "q1"}'</span>
 
 q1. According to the lab, what is the loop capped at when you wire the tool into your chatbot?
@@ -348,12 +410,12 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 9 -->
-<section data-who="Javier" class="slide" data-steps="3" data-notes="<b>J, ~35 s.</b> The one tool that changes something is save_result. Three gates.<br>Click 1, our loop: denies by default. Without --approve, or with nobody at the keyboard, the call never reaches the server.<br>Click 2, Claude Code: our hook forces a permission prompt, even if someone allow-lists every tool.<br>Click 3, the server: even after a yes, it only writes a pending line. Nothing is saved until a person runs confirm.py. So no model can save anything on its own, in either host.">
+<section data-who="Javier" class="slide" data-steps="3" data-notes="<b>J, ~35 s.</b> Thanks, Ralston. The one tool that changes something is save_result. Three gates.<br>Click 1, our loop: denies by default. Without --approve, or with nobody at the keyboard, the call never reaches the server.<br>Click 2, Claude Code: our hook forces a permission prompt, even if someone allow-lists every tool.<br>Click 3, the server: even after a yes, it only writes a pending line. Nothing is saved until a person runs confirm.py. So no model can save anything on its own, in either host.">
   <div class="cover"></div><div class="pg">11</div>
   <div class="body">
     <h2 class="in">The one write has three gates</h2>
     <p class="sub in d1"><code>save_result</code> is the only tool that changes anything.</p>
-    <div class="layers">
+    <div class="layers grow">
       <div class="layer st" data-s="1"><div class="k">our loop</div><h3>Denied by default</h3><p>Runs only with <code>--approve</code> and a person's <b>y</b>. Nobody at the keyboard counts as a no.</p></div>
       <div class="layer st" data-s="2"><div class="k">Claude Code</div><h3>A hook asks first</h3><p><code>PreToolUse</code> returns <code>ask</code> for <code>save_result</code>, even if every tool is allow-listed.</p></div>
       <div class="layer last st" data-s="3"><div class="k">the server</div><h3>Pending, never saved</h3><p>It appends a request to <code>pending.jsonl</code>. Only <code>python confirm.py</code>, run by a person, saves it.</p></div>
@@ -366,7 +428,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
   <div class="cover"></div><div class="pg">12</div>
   <div class="body">
     <h2 class="in">The artifact: an eval that can fail</h2>
-    <table class="t in d1">
+    <table class="t grow in d1">
       <tr><th>Case</th><th>The task, as a student types it</th><th>Right when</th></tr>
       <tr><td class="num">week8</td><td>Quiz me on weeks/08/lab.md with three questions.</td><td>3 accepted and asked; every quote on its page</td></tr>
       <tr><td class="num">week4</td><td>Give me a three-question quiz on Week 4.</td><td>…and every source is under <code>weeks/04/</code></td></tr>
@@ -383,7 +445,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
   <div class="cover"></div><div class="pg">13</div>
   <div class="body">
     <h2 class="in">The eval's results, and whose fault each FAIL was</h2>
-    <div class="two">
+    <div class="two grow">
       <table class="t in d1">
         <tr><th>MiMo (cheap)</th><th></th><th>Cost</th></tr>
         <tr><td>week8</td><td class="pass">pass</td><td class="num">$0.0014</td></tr>
@@ -414,7 +476,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
   <div class="cover"></div><div class="pg">14</div>
   <div class="body">
     <h2 class="in">Two models on our task</h2>
-    <table class="t in d1" style="max-width:1450px">
+    <table class="t grow in d1" style="max-width:1450px">
       <tr><th></th><th>MiMo (cheap)</th><th>M3 (stronger)</th></tr>
       <tr><td>Eval, first run</td><td class="num">4 of 5 · $0.0137</td><td class="num">4 of 5 · $0.0291</td></tr>
       <tr><td>Eval, second run (stricter checks)</td><td class="num">3 → 4 of 5 · $0.0080</td><td class="num">4 of 5 · $0.0276</td></tr>
@@ -427,11 +489,11 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- design -->
-<section data-who="Javier" class="slide" data-notes="<b>J, ~50 s.</b> Every choice bought something and cost something. Read the left column as why, the right as what it costs us.<br>One server for both hosts: the same tools everywhere, but it's a process with the questions in its memory. No model in the server: every decision is repeatable and tested with no key, but the quote check can't prove the keyed letter is right. The program asks the student: the model never grades, but only in our loop. Railway: one process keeps the questions, but everyone shares one session. Keyword search: no key or index, but it misses a topic named in other words.">
+<section data-who="Javier" class="slide design" data-notes="<b>J, ~50 s.</b> Every choice bought something and cost something. Read the left column as why, the right as what it costs us.<br>One server for both hosts: the same tools everywhere, but it's a process with the questions in its memory. No model in the server: every decision is repeatable and tested with no key, but the quote check can't prove the keyed letter is right. The program asks the student: the model never grades, but only in our loop. Railway: one process keeps the questions, but everyone shares one session. Keyword search: no key or index, but it misses a topic named in other words.">
   <div class="cover"></div><div class="pg">15</div>
   <div class="body">
     <h2 class="in">Design choices: what each bought, what it costs</h2>
-    <table class="t in d1">
+    <table class="t grow in d1">
       <tr><th>Choice</th><th>Upside</th><th>Trade-off</th></tr>
       <tr><td><b>One MCP server</b> for both hosts</td><td class="up">Same 8 tools, schemas and rules in Claude Code and our loop</td><td class="cost">A process to run; the questions live in its memory</td></tr>
       <tr><td><b>No model</b> in the server</td><td class="up">Every decision repeatable, tested with no key</td><td class="cost">The quote check can't prove the keyed letter is right</td></tr>
@@ -448,7 +510,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
   <div class="body">
     <h2 class="in">What failed: the model gave away the key</h2>
     <p class="sub in d1">Week 10, run 2, M3 (CHECKS.md). All three questions were accepted by the server. Then it printed them with the correct option in bold, like this <span class="tag">our re-creation, not its exact words</span></p>
-    <div class="q in d2"><div class="stem">q1. What does the model read before it calls a tool?</div>
+    <div class="q grow in d2"><div class="stem">q1. What does the model read before it calls a tool?</div>
       A. The test file<br><span class="ring st" data-s="1"><span class="bold">B. The tool's schema</span></span><br>C. The README<br>D. Nothing</div>
     <p class="fix st" data-s="2">The fix was not a better prompt. <b>We took the job away from the model:</b> <code>ask_student</code> prints the question from the server's accepted copy, with no key, and the server grades the student's letter before the model hears the result.</p>
   </div>
@@ -460,7 +522,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
   <div class="body">
     <h2 class="in">On Railway: the model invented my answers</h2>
     <p class="sub in d1">Our loop, by URL, December 6 (abridged from my terminal; red notes are ours). I answered <b>B</b> and <b>C</b>. The model's summary:</p>
-    <div class="term in d2"><span class="dim">Your answer (A, B, C or D): </span><span class="you">B</span>   <span class="hand" style="font-size:28px;color:#ff8a9a">← server: wrong, right letter C</span>
+    <div class="term grow in d2"><span class="dim">Your answer (A, B, C or D): </span><span class="you">B</span>   <span class="hand" style="font-size:28px;color:#ff8a9a">← server: wrong, right letter C</span>
 <span class="dim">Your answer (A, B, C or D): </span><span class="you">C</span>   <span class="hand" style="font-size:28px;color:#ff8a9a">← server: wrong, right letter B</span>
 
 **q3** (loop cap): <span class="bad">You picked A.</span> The page says plainly: "Cap the loop at four steps."
@@ -477,7 +539,7 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
   <div class="body">
     <h2 class="in">What the reviews caught</h2>
     <p class="sub in d1">Each pull request gets a review from a separate agent against <code>REVIEW.md</code>, now packaged as our skill, <code>review-pass</code>.</p>
-    <div class="layers" style="grid-template-columns:1fr 1fr">
+    <div class="layers grow" style="grid-template-columns:1fr 1fr">
       <div class="layer st" data-s="1"><div class="k">a hole in the scope rule</div><h3>A link out of the course</h3><p>A "page" that is a symbolic link could point at a file outside the course pages, and the first scope check let it through. Now the link's real target must be a page in scope.</p></div>
       <div class="layer st" data-s="2"><div class="k">the code was wrong</div><h3>Lookups that would be denied</h3><p>The new <code>list_pages</code> and <code>search_course</code> weren't read-only, so with nobody to approve the loop denied them: the <code>mcp</code> case could never pass.</p></div>
     </div>
@@ -485,11 +547,11 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
 </section>
 
 <!-- 14 -->
-<section data-who="Javier" class="slide" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice on our machines and five times in GitHub Actions: about sixteen cents; a quiz costs a tenth of a cent to a cent. The Claude Code runs cost more, up to about 35 cents in total, because Claude Code sends its own system prompt and tools with every call: one Claude Code quiz sent about 84,000 input tokens. Its own cost estimates were guesses, since it didn't know the model's price, so these rows are upper bounds from OpenRouter. We estimated five to eight dollars for the project. Ralston, to close.">
+<section data-who="Javier" class="slide ledger" data-notes="<b>J, ~30 s. The cost ledger.</b> Every billed call, from README.md. The server calls no model, so it costs nothing. All of our loop's runs together, including the eval twice on our machines and five times in GitHub Actions: about sixteen cents; a quiz costs a tenth of a cent to a cent. The Claude Code runs cost more, up to about 35 cents in total, because Claude Code sends its own system prompt and tools with every call: one Claude Code quiz sent about 84,000 input tokens. Its own cost estimates were guesses, since it didn't know the model's price, so these rows are upper bounds from OpenRouter. We estimated five to eight dollars for the project. Ralston, to close.">
   <div class="cover"></div><div class="pg">19</div>
   <div class="body">
     <h2 class="in">The cost ledger</h2>
-    <table class="t in d1" style="max-width:1350px">
+    <table class="t grow in d1" style="max-width:1350px">
       <tr><th>When</th><th>What</th><th>Cost</th></tr>
       <tr><td class="num">Nov 30</td><td>Week 10: the agent's first runs, both caps tripped once</td><td class="num">~$0.0112</td></tr>
       <tr><td class="num">Dec 5</td><td>A live quiz with <code>ask_student</code></td><td class="num">$0.0019</td></tr>
