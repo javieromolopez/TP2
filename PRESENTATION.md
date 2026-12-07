@@ -12,7 +12,7 @@ The deck is `slides/index.html`: open it in a browser, press **F** for full scre
 
 Our audience is CS students. Say "the server checks the quote is really on the page" before you say "MCP" or "schema".
 
-R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 16") and at the top of the speaker notes (**N**).
+R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 20") and at the top of the speaker notes (**N**).
 
 ## Before class (Monday morning)
 
@@ -53,15 +53,15 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 | 13:05 | J | 19 | **The cost ledger** (30 s) |
 | 13:35 | R | 20 | Close, the next step, questions (20 s) |
 
-Ralston talks for the first six minutes and the last fifteen seconds; Javier for the middle seven and a half. Hand-offs:
+Ralston talks for the first six minutes and the last twenty seconds; Javier for the middle seven and a half. Hand-offs:
 - R → J: "Same server, same task. Javier will run it in our own loop."
 - J → R: "Ralston, to close."
 
 ## What each of us must be able to answer (the Defense asks the same)
 
 - Why a server and not just functions in our loop? Two hosts need the same tools; Claude Code can't import our Python.
-- What does the server decide, and what does the model decide? (Slide 3, and spec.md behaviors 6, 9 and 17.)
-- Why can't the model save anything on its own? (Slide 9: three gates.)
+- What does the server decide, and what does the model decide? (Slides 4 and 6, and spec.md behaviors 6, 9 and 17.)
+- Why can't the model save anything on its own? (Slide 11: three gates.)
 - What would turn the eval red? A model that writes questions whose quotes aren't on the page; a tool that stops returning what the checks read; a check that's wrong, like the "recorded" one.
 - Why is `review-pass` a skill, not a tool or a line in `CLAUDE.md`? (CHECKS.md, Week 11.)
 - Why Railway, not Vercel? One process that stays up keeps the accepted questions in memory and can write the pending file.
@@ -69,7 +69,7 @@ Ralston talks for the first six minutes and the last fifteen seconds; Javier for
 
 ## Still to do before Monday
 
-- [x] ~~Record the Claude Code transcript~~ Done December 6 (`transcripts/tp2-claude-code.txt`), and its real lines are on backup slide 6. Still worth one interactive practice quiz in Claude Code before class.
+- [x] ~~Record the Claude Code transcript~~ Done December 6 (`transcripts/tp2-claude-code.txt`), and its real lines are on backup slide 8. Still worth one interactive practice quiz in Claude Code before class.
 - [ ] `ANNOTATION.md`: both of us able to explain every answer without notes (the Defense asks about it); rewrite what we can't.
 - [x] Ralston: the three skill trials in CHECKS.md, Week 11.
 - [ ] Add the repository secret, then record one green and one red Actions run in CHECKS.md.
