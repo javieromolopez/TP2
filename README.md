@@ -94,6 +94,10 @@ Every billed call so far, all through OpenRouter. The server itself calls no mod
 
 Not in the table: the Week 9 Claude Code session, whose cost was not recorded at the time. A quiz in Claude Code costs far more than in our loop: one Claude Code quiz sent about 84,000 input tokens plus 64,000 cached (its own system prompt and tools, with every call), where a quiz in our loop costs $0.001–0.01. Claude Code's own cost estimates for these runs ($0.16 to $0.38) are not prices: it reported the model as unrecognized and guessed; the upper bounds above come from OpenRouter. The spec estimated $5–8 for the whole project. The recorded runs are far below that because a quiz costs $0.001–0.01, not the $0.005–0.045 spec.md estimated (MiMo $0.005–0.015, M3 two to three times that).
 
+## What's next
+
+Read the pages from Moodle instead of a local clone. Every student already has Moodle, so any student in any course could point the server at their own classes with their own Moodle token, with nothing to clone or upload. For CPSC 415 it would reach the same pages: the course's Moodle sections link each week's README, setup, lab and slides to this GitHub repository. Before it is built, the token needs the same care as `MCP_TOKEN`: it stays in the student's environment, never in a deployed server that others can call.
+
 ## Submitting
 
 Tags: `tp2-intent-spec`, `week09-submitted`, `week10-submitted`, then `week11-submitted` and `tp2-submitted` on `main` after the last pull request is merged. One Moodle submission each, for the team.

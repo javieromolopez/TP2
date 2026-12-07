@@ -127,6 +127,18 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
 #notes{position:fixed;left:0;right:0;bottom:0;max-height:40%;overflow:auto;background:#fffdf3;border-top:3px solid var(--pen);font:20px/1.5 var(--sans);padding:18px 28px;display:none;z-index:5}
 #notes.on{display:block}
 #count{position:fixed;right:14px;bottom:10px;font:13px var(--mono);color:#777;z-index:4}
+/* Projector readability (Dec 7): nothing under ~22 px that the room reads */
+.col p code{font-size:24px}
+.who{font-size:22px}
+.layer .k{font-size:22px}
+table.t th{font-size:22px}
+table.t td.num{font-size:24px}
+.tag{font-size:20px}
+.term{font-size:22px}
+#arch .t2,#arch .t3{font-size:24px}
+#arch .lbl{font-size:22px;paint-order:stroke;stroke:#fff;stroke-width:10px}
+.s-close .next{font-size:32px;color:var(--ink);margin-top:56px;max-width:1500px}
+.s-close .repo{position:absolute;left:200px;bottom:64px;margin:0;font:400 26px var(--mono);color:var(--muted)}
 </style>
 </head>
 <body>
@@ -183,12 +195,12 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
     <text class="lbl" x="230" y="225">MCP over stdio</text><text class="lbl" x="1180" y="225">MCP over stdio</text>
     <path class="edge" d="M790 440 L790 560"/><text class="lbl" x="808" y="510">read only</text>
     <g class="st" data-s="1">
-      <g class="box host"><rect x="0" y="300" width="400" height="120"/><text class="t1" x="28" y="350">Railway (deployed)</text><text class="t2" x="28" y="386">app.py · Bearer token · 401</text></g>
-      <path class="edge" d="M400 360 L540 345" style="stroke-dasharray:8 6"/><text class="lbl" x="408" y="330">HTTPS</text>
+      <g class="box host"><rect x="0" y="300" width="440" height="120"/><text class="t1" x="28" y="350">Railway (deployed)</text><text class="t2" x="28" y="386">app.py · Bearer token · 401</text></g>
+      <path class="edge" d="M440 360 L540 345" style="stroke-dasharray:8 6"/><text class="lbl" x="458" y="332">HTTPS</text>
     </g>
     <g class="st" data-s="2">
       <g class="box person"><rect x="1180" y="430" width="400" height="140"/><text class="t1" x="1208" y="478">pending.jsonl</text><text class="t2" x="1208" y="514">a person runs</text><text class="t2" x="1208" y="546">python confirm.py</text></g>
-      <path class="edge hot" d="M1040 380 C 1110 390, 1130 470, 1180 490"/><text class="lbl hot" x="1060" y="455">save_result</text>
+      <path class="edge hot" d="M1040 380 C 1110 390, 1130 470, 1180 490"/><text class="lbl hot" x="1012" y="468">save_result</text>
     </g>
   </svg>
 </section>
@@ -227,7 +239,7 @@ table.t tr.total td{border-top:2px solid var(--ink);border-bottom:none;font-weig
   <div class="cover"></div><div class="pg">5</div>
   <div class="body">
     <h2 class="in">Live:<br>our own loop</h2>
-    <p class="sub in d1">python agent.py "Quiz me on weeks/08/lab.md with three questions."</p>
+    <p class="sub in d1" style="max-width:1560px">python agent.py "Quiz me on weeks/08/lab.md with three questions." --model xiaomi/mimo-v2.6-flash</p>
     <p class="aside in d2">same server, our code deciding</p>
   </div>
 </section>
@@ -378,12 +390,14 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
 </section>
 
 <!-- 15 -->
-<section data-who="Ralston" class="slide s-close" data-notes="<b>R, ~15 s.</b> In one sentence: the model writes the questions, and our program decides what reaches you and what your grade is, in either host. Thank you. Questions? (Open the peer notes form.)">
+<section data-who="Ralston" class="slide s-close" data-notes="<b>R, ~20 s.</b> In one sentence: the model writes the questions, and our program decides what reaches you and what your grade is, in either host. Next, we would read the pages from Moodle instead of a clone, so any student in any course can point it at their own classes with their own token. (For this course it would land on the same pages: every item on the CPSC 415 Moodle links to the GitHub repo.) Thank you. Questions? (Open the peer notes form.)">
   <div class="cover"></div>
   <div class="body" style="top:300px">
     <h1 class="in">The model writes the questions.<br>The program decides what reaches you, and your grade.</h1>
+    <p class="sub next in d1"><b>Next:</b> read the pages from Moodle instead of a clone, so any student can point it at their own courses with their own token.</p>
   </div>
   <div class="q2 in d2">Questions?</div>
+  <p class="repo in d3">github.com/javieromolopez/TP2 · CHECKS.md · README.md (cost ledger)</p>
 </section>
 
 </div>
