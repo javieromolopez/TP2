@@ -96,7 +96,7 @@ Not in the table: the Week 9 Claude Code session, whose cost was not recorded at
 
 ## What's next
 
-Read the pages from Moodle instead of a local clone. Every student already has Moodle, so any student in any course could point the server at their own classes with their own Moodle token, with nothing to clone or upload. For CPSC 415 it would reach the same pages: the course's Moodle sections link each week's README, setup, lab and slides to this GitHub repository. Before it is built, the token needs the same care as `MCP_TOKEN`: it stays in the student's environment, never in a deployed server that others can call.
+Read the pages from Moodle instead of a local clone. Every student already has Moodle, so any student in any course could point the server at their own classes with their own Moodle token, with nothing to clone or upload. For CPSC 415 it would reach the same pages: the course's Moodle sections link each week's README, setup, lab and slides to the course repository, `kousen/ai-integration-course`. Building it means changing the spec first, since live Moodle is out of scope today (spec.md, Out of scope). And the Moodle token, unlike `MCP_TOKEN`, must never reach the deployed server: it acts as the student on Moodle, so it stays in the student's own environment, on their own machine.
 
 ## Submitting
 

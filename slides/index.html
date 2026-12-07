@@ -176,7 +176,7 @@ table.t td.num{font-size:24px}
     <div class="cols">
       <div class="col in d1"><div class="n">1</div><h3>Read the page</h3><p>The agent finds the week with <code>list_pages</code> or a topic with <code>search_course</code>, then <code>read_page</code>. Only course pages can be read.</p><span class="who m">model asks · server reads</span></div>
       <div class="col in d2"><div class="n">2</div><h3>Check each question</h3><p>Four options, one letter, and a quote. <code>check_question</code> accepts it only if the quote is on the cited page, word for word. At most 8 tries.</p><span class="who p">server decides</span></div>
-      <div class="col in d3"><div class="n">3</div><h3>Ask, then grade</h3><p>Our loop shows the accepted question without the key, reads your letter, and <code>grade_answer</code> compares it in code. You never see the key before you answer.</p><span class="who p">program asks · server grades</span></div>
+      <div class="col in d3"><div class="n">3</div><h3>Ask, then grade</h3><p>Our loop shows the accepted question without the key, reads your letter, and <code>grade_answer</code> compares it in code. Then the model hears the grade.</p><span class="who p">program asks · server grades</span></div>
     </div>
   </div>
 </section>
@@ -342,7 +342,7 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
 </section>
 
 <!-- 9b -->
-<section data-who="Javier" class="slide" data-steps="2" data-jump="15" data-notes="<b>J, ~40 s. It happened again, live, on the deployed server.</b> This is my own quiz on Sunday, our loop talking to the server on Railway. I answered B, then C. Both wrong. Look at what the model wrote: 'You picked A', twice. It invented my answers.<br>Click 1: the line under it is our program's, counted from the server's grades: 0 of 2. That one is right. The model never got my letter, only the grade, so it guessed, and our spec had even claimed it couldn't report a different letter.<br>Click 2: the fix was one field. ask_student now hands the model the letter the server graded. And notice the ids, q3 and q4: one server, one shared session, so we restart it before class.<br>Short on time: press <b>A</b> to skip slide 14 and go straight to the ledger.">
+<section data-who="Javier" class="slide" data-steps="2" data-jump="15" data-notes="<b>J, ~40 s. It happened again on the deployed server, on Sunday.</b> This is my own quiz on Sunday, our loop talking to the server on Railway. I answered B, then C. Both wrong. Look at what the model wrote: 'You picked A', twice. It invented my answers.<br>Click 1: the line under it is our program's, counted from the server's grades: 0 of 2. That one is right. The model never got my letter, only the grade, so it guessed, and our spec had even claimed it couldn't report a different letter.<br>Click 2: the fix was one field. ask_student now hands the model the letter the server graded. And notice the ids, q3 and q4: one server, one shared session, so we restart it before class.<br>Short on time: press <b>A</b> to skip slide 14 and go straight to the ledger.">
   <div class="cover"></div><div class="pg">9b</div>
   <div class="body">
     <h2 class="in">On Railway: the model invented my answers</h2>
@@ -392,7 +392,7 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
 </section>
 
 <!-- 15 -->
-<section data-who="Ralston" class="slide s-close" data-notes="<b>R, ~20 s.</b> In one sentence: the model writes the questions, and our program decides what reaches you and what your grade is, in either host. Next, we would read the pages from Moodle instead of a clone, so any student in any course can point it at their own classes with their own token. (For this course it would land on the same pages: every item on the CPSC 415 Moodle links to the GitHub repo.) Thank you. Questions? (Open the peer notes form.)">
+<section data-who="Ralston" class="slide s-close" data-notes="<b>R, ~20 s.</b> In one sentence: the model writes the questions, and our program decides what reaches you and what your grade is, in either host. Next, we would read the pages from Moodle instead of a clone, so any student in any course can point it at their own classes with their own token. (For this course it would land on the same pages: the CPSC 415 Moodle sections link each week's README, setup, lab and slides to the course's GitHub repo.) Thank you. Questions? (Open the peer notes form.)">
   <div class="cover"></div>
   <div class="body" style="top:300px">
     <h1 class="in">The model writes the questions.<br>The program decides what reaches you, and your grade.</h1>
