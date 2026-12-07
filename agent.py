@@ -116,8 +116,10 @@ async def ask_student(mcp, student, args: dict, accepted_args: dict, graded: set
     text = result.content[0].text if result.content else ""
     if result.is_error:
         return "ERROR: " + text
-    grade = json.loads(text)                             # the model is told the letter, so it need not guess
-    return json.dumps({"student_letter": letter, **grade}, indent=2)   # (it once wrote "You picked A" for B)
+    grade = parsed(text)                                 # the model is told the letter, so it need not guess
+    if not isinstance(grade, dict):                      # (it once wrote "You picked A" for B)
+        return json.dumps({"student_letter": letter}) + " " + text
+    return json.dumps({"student_letter": letter, **grade}, indent=2)
 
 
 def checked(ids: list[str]) -> str:

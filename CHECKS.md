@@ -275,7 +275,11 @@ It reported the model as unrecognized, so it was guessing the price. The OpenRou
 
   `python agent.py "Quiz me on weeks/08/lab.md with two questions." --model xiaomi/mimo-v2.6-flash --server https://…/mcp`
 
-  Two questions were accepted and asked through `ask_student`. Javier answered B and C, and both were graded wrong by the server. The run ended `stopped_by=answer steps=5 cost=$0.001931`, with "Checked against the pages by the server: 2 questions (q3, q4). Graded by the server: 0 of 2 correct."
+  Two questions were accepted and asked through `ask_student`.
+  - q3, on the loop cap: Javier answered B; the server's result was `"correct": false, "correct_letter": "C"`, with the quote "Cap the loop at four …".
+  - q4, on a tool with a side effect: he answered C; the server's result was `"correct": false, "correct_letter": "B"`.
+
+  The model's summary then said "**q3** (loop cap): You picked A. The page says plainly: "Cap the loop at four steps."" and "**q4** (side-effect tool): You picked A." The run ended `stopped_by=answer steps=5 cost=$0.001931`, with "Checked against the pages by the server: 2 questions (q3, q4). Graded by the server: 0 of 2 correct."
 - **Claude Code, by URL** (`transcripts/tp2-claude-code-railway.txt`): Javier registered `course-remote` with the token in local scope, and a non-interactive `orclaude minimax/minimax-m3` run used only its tools.
   - `course_info` showed the server reading the course it had downloaded at startup (`/tmp/course-…`), at the pin `8f67c70`, with `matches_pin: true` and 47 pages.
   - Two questions were accepted and graded: 2 of 2, with the student's letters given in advance.

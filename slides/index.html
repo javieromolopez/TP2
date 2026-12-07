@@ -327,14 +327,14 @@ You scored 2 out of 3 ... Question 1 (missed): the lab says "Cap the loop at fou
   </div>
 </section>
 
-<!-- 12b -->
+<!-- 9b -->
 <section data-who="Javier" class="slide" data-steps="2" data-notes="<b>J, ~40 s. It happened again, live, on the deployed server.</b> This is my own quiz on Sunday, our loop talking to the server on Railway. I answered B, then C. Both wrong. Look at what the model wrote: 'You picked A', twice. It invented my answers.<br>Click 1: the line under it is our program's, counted from the server's grades: 0 of 2. That one is right. The model never got my letter, only the grade, so it guessed, and our spec had even claimed it couldn't report a different letter.<br>Click 2: the fix was one field. ask_student now hands the model the letter the server graded. And notice the ids, q3 and q4: one server, one shared session, so we restart it before class.">
   <div class="cover"></div><div class="pg">9b</div>
   <div class="body">
     <h2 class="in">Live on Railway: the model invented my answers</h2>
-    <p class="sub in d1">Our loop, by URL, December 6. I answered <b>B</b> and <b>C</b>. The model's summary:</p>
-    <div class="term in d2"><span class="dim">Your answer (A, B, C or D): </span><span class="you">B</span>   <span class="dim">→ server: {"correct": false, "correct_letter": "C"}</span>
-<span class="dim">Your answer (A, B, C or D): </span><span class="you">C</span>   <span class="dim">→ server: {"correct": false, "correct_letter": "B"}</span>
+    <p class="sub in d1">Our loop, by URL, December 6 (abridged from my terminal; red notes are ours). I answered <b>B</b> and <b>C</b>. The model's summary:</p>
+    <div class="term in d2"><span class="dim">Your answer (A, B, C or D): </span><span class="you">B</span>   <span class="hand" style="font-size:24px">← server: wrong, right letter C</span>
+<span class="dim">Your answer (A, B, C or D): </span><span class="you">C</span>   <span class="hand" style="font-size:24px">← server: wrong, right letter B</span>
 
 **q3** (loop cap): <span class="bad">You picked A.</span> The page says plainly: "Cap the loop at four steps."
 **q4** (side-effect tool): <span class="bad">You picked A.</span> The page's spec section requires: ...
@@ -372,7 +372,7 @@ Graded by the server: 0 of 2 correct.</span>   <span class="you">← our program
       <tr><td class="num">Dec 6</td><td>Our loop: one quiz on Railway</td><td class="num">$0.0019</td></tr>
       <tr class="total"><td></td><td>Recorded total (the server calls no model)</td><td class="num">≤ ~$0.44</td></tr>
     </table>
-    <p class="verdict in d2">Estimated in <code>spec.md</code>: $5–8. Not yet in the table: the Claude Code sessions through <code>orclaude</code>.</p>
+    <p class="verdict in d2">Estimated in <code>spec.md</code>: $5–8. Not in the table: the Week 9 Claude Code session (its cost was not recorded).</p>
   </div>
 </section>
 
