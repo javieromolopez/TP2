@@ -220,9 +220,12 @@ Billed for the second run: **$0.0356**.
 
 `.github/workflows/eval.yml`: the no-key tests on every pull request, and on every push to `main` that touches code or tests (a `paths` filter, so a change to the docs alone does not start a billed run); the billed eval only after they pass, on `main` or with **Run workflow** (model name and `--min`). It checks out the course repository at the pin into `course/` for `COURSE_REPO`.
 
-**What has run, and what has not, at the `week11-submitted` tag (December 6):**
-- The workflow runs on every push to `main`. In run https://github.com/javieromolopez/TP2/actions/runs/47650846412 (December 6, on `c574df5`, the merge of PR #8), the no-key tests passed. The eval job printed its warning, "OPENROUTER_API_KEY is not a secret in this repository, so the billed eval did not run", and stopped. That run is green, but it is **not** the green eval run the lab asks for, because no billed case ran.
-- **Not done by the tag:** the green and the red billed runs. They need the repository secret, which must be a separate key with a monthly limit, added by a person (CLAUDE.md, Week 11). Once it is in place: **Run workflow** with the defaults, for green, and with `--min 5`, for red (both models passed 4 of 5 above, so either one turns it red).
+**The runs in Actions (December 6, evening; the secret is a separate `tp2-ci` key with a $2 limit, added by Javier):**
+- **Green:** https://github.com/javieromolopez/TP2/actions/runs/47745129578. Run workflow with the defaults (`minimax/minimax-m3`, `--min 4`). The no-key tests passed, then the billed eval: **5 of 5, $0.016848**.
+- **Red:** https://github.com/javieromolopez/TP2/actions/runs/47745693331. Run workflow with `xiaomi/mimo-v2.6-flash` and `--min 6`. The tests passed, and the eval job **failed with exit code 1**: MiMo passed 5 of 5 ($0.005877), and the run asked for 6, more cases than exist. Red because the eval exits 1 whenever fewer than `--min` pass, which is what lets it fail a build.
+- **Why `--min 6` and not `--min 5`, as the lab suggests:** that evening both models passed all five, so `--min 5` stayed green. M3 passed 5 of 5 in https://github.com/javieromolopez/TP2/actions/runs/47745150972 ($0.018850). MiMo passed 5 of 5 in https://github.com/javieromolopez/TP2/actions/runs/47745383744 ($0.006141). Both runs came after the checks were made stricter and after the `ask_student` fix (PR #10), and both are the first full passes for either model.
+- Before the secret existed, the workflow still ran on every push. In https://github.com/javieromolopez/TP2/actions/runs/47650846412 the eval job printed "OPENROUTER_API_KEY is not a secret in this repository, so the billed eval did not run" and passed; that was not a billed run.
+- **Cost of the four billed runs:** $0.0477 (the sums of each run's table).
 
 ### The skill: `review-pass`
 
