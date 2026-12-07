@@ -25,7 +25,7 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 - [ ] **Terminal 2 (J): our loop.**
   - Activate the venv and set `OPENROUTER_API_KEY`.
   - Run one practice quiz with `--model xiaomi/mimo-v2.6-flash`. It takes about 30 seconds and costs about $0.002.
-- [ ] If the server is deployed: **restart the Railway service** (the eight-question limit is shared by every quiz until a restart; spec, Deployed server, Known limits), then set `MCP_TOKEN` in terminal 2 and run one `--server https://<railway-domain>/mcp` quiz. Restart it again right before class.
+- [ ] **Restart the Railway service** on railway.com: every quiz shares one eight-attempt limit until a restart, and on December 6 only 2 were left (spec, Deployed server, Known limits). Then set `MCP_TOKEN` in terminal 2 and run one `--server https://tp2-production-5671d5e1.up.railway.app/mcp` quiz, and restart again right before class.
 - [ ] Zoom both terminals so the back row can read them, around 20 pt.
 - [ ] `slides/index.html` open in full screen on the projector laptop. The backup slides are already in the deck.
 - [ ] The peer notes form open in a tab.
@@ -42,9 +42,10 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 | 5:40 | J | 9 | The save has three gates (35 s) |
 | 6:15 | J | 10–11 | **The artifact: the eval**, and whose fault each FAIL was (1 min 30 s) |
 | 7:45 | J | 12 | **What failed:** the model gave away the key (50 s) |
-| 8:35 | J | 13 | What the reviews caught (30 s; cut first) |
-| 9:05 | J | 14 | **The cost ledger** (30 s) |
-| 9:35 | R | 15 | Close, questions (15 s) |
+| 8:35 | J | 13 (9b) | **Live on Railway:** the model invented my answers; the program's line was right (40 s) |
+| — | J | 14 (10) | What the reviews caught: **skip** unless there is time (30 s) |
+| 9:15 | J | 15 | **The cost ledger** (30 s) |
+| 9:45 | R | 16 | Close, questions (15 s) |
 
 Ralston talks for the first four minutes and the last fifteen seconds; Javier for the middle. Hand-offs:
 - R → J: "Same server, same task. Javier will run it in our own loop."
@@ -67,4 +68,4 @@ Ralston talks for the first four minutes and the last fifteen seconds; Javier fo
 - [ ] Ralston: the three skill trials in CHECKS.md, Week 11.
 - [ ] Add the repository secret, then record one green and one red Actions run in CHECKS.md.
 - [x] ~~The `orclaude` cost in the README ledger~~ Done for December 6; the Week 9 session's cost was never recorded.
-- [ ] Deploy to Railway and put the domain in README.md.
+- [x] ~~Deploy to Railway~~ Done December 6: 401 without the token, and a quiz through it from both hosts (CHECKS.md, The deployed server).

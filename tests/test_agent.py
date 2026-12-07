@@ -512,3 +512,22 @@ async def test_a_student_at_the_keyboard_gets_three_tries_then_the_question_is_l
     assert tool_results(llm)[-1].startswith("ERROR") and "3 tries" in tool_results(llm)[-1]
     assert server.QUESTIONS["q1"].get("graded") is not True
     assert capsys.readouterr().out.count(Q["stem"]) == 3                      # shown before each try
+
+
+# ---- the Railway run of December 6: the model wrote "You picked A" when the student picked B and C --
+async def test_the_model_is_told_which_letter_the_student_chose():
+    llm = FakeLLM(tool_call("check_question", Q), tool_call("ask_student", ASK), says("Ok."))
+    await run("Quiz me", M, server.mcp, llm, student=Student("c"))
+    graded = json.loads(tool_results(llm)[-1])
+    assert graded["student_letter"] == "C"                                     # the letter the server graded
+    assert graded["correct"] is False and graded["correct_letter"] == "A"
+
+
+async def test_a_grade_that_is_not_json_does_not_crash_the_run():
+    """Review of PR #10: ask_student parses the grade to add the letter; a reply it cannot parse is passed on."""
+    class FakeMCP:
+        async def call_tool(self, name, args):
+            return NS(content=[NS(text="not json")], is_error=False)
+
+    text = await agent.ask_student(FakeMCP(), Student("B"), ASK, {"q1": Q}, set())
+    assert "not json" in text and '"student_letter": "B"' in text
