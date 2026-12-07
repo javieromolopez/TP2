@@ -12,16 +12,16 @@ The deck is `slides/index.html`: open it in a browser, press **F** for full scre
 
 Our audience is CS students. Say "the server checks the quote is really on the page" before you say "MCP" or "schema".
 
-R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 15") and at the top of the speaker notes (**N**).
+R = Ralston, J = Javier. The deck shows whose slide it is in the small counter at the bottom right ("Ralston · 4 / 16") and at the top of the speaker notes (**N**).
 
 ## Before class (Monday morning)
 
 - [ ] `git pull` on both laptops; `python -m pytest -q` passes (no key needed).
 - [ ] The course clone is at the pin: `git -C ../ai-integration-course log -1 --format=%h` prints `8f67c70`.
 - [ ] **Terminal 1 (R): Claude Code.**
-  - Start it in the TP2 folder with the virtual environment active.
-  - Approve the `course` server; `/mcp` shows it connected.
-  - Do one practice quiz, then `/clear`.
+  - In the TP2 folder with the virtual environment active, start it with only our server: `claude --strict-mcp-config --mcp-config .mcp.json --setting-sources project,local` (otherwise every MCP server on that laptop loads, and in Week 9 the model reached for an unrelated `moodle` server). If your user-level `~/.claude/CLAUDE.md` sets a chat style, add `--append-system-prompt` with one line asking for plain sentences and course tools only: `--setting-sources` does not turn the user CLAUDE.md off.
+  - `/mcp` shows `course` connected with 8 tools.
+  - Do one practice quiz and ask it to save: the hook's permission prompt must appear. Then **exit and start it again with the same command**. `/clear` keeps the same server process, so the practice quiz's questions and checks (8 per process) would still count.
 - [ ] **Terminal 2 (J): our loop.**
   - Activate the venv and set `OPENROUTER_API_KEY`.
   - Run one practice quiz with `--model xiaomi/mimo-v2.6-flash`. It takes about 30 seconds and costs about $0.002.
@@ -42,7 +42,7 @@ R = Ralston, J = Javier. The deck shows whose slide it is in the small counter a
 | 5:40 | J | 9 | The save has three gates (35 s) |
 | 6:15 | J | 10–11 | **The artifact: the eval**, and whose fault each FAIL was (1 min 30 s) |
 | 7:45 | J | 12 | **What failed:** the model gave away the key (50 s) |
-| 8:35 | J | 13 (9b) | **Live on Railway:** the model invented my answers; the program's line was right (40 s) |
+| 8:35 | J | 13 (9b) | **On Railway (recorded):** the model invented my answers; the program's line was right (40 s) |
 | — | J | 14 (10) | What the reviews caught: **skip** unless there is time (30 s) |
 | 9:15 | J | 15 | **The cost ledger** (30 s) |
 | 9:45 | R | 16 | Close, questions (15 s) |
@@ -65,7 +65,7 @@ Ralston talks for the first four minutes and the last fifteen seconds; Javier fo
 
 - [x] ~~Record the Claude Code transcript~~ Done December 6 (`transcripts/tp2-claude-code.txt`), and its real lines are on backup slide 6. Still worth one interactive practice quiz in Claude Code before class.
 - [ ] `ANNOTATION.md`: both of us able to explain every answer without notes (the Defense asks about it); rewrite what we can't.
-- [ ] Ralston: the three skill trials in CHECKS.md, Week 11.
+- [x] Ralston: the three skill trials in CHECKS.md, Week 11.
 - [ ] Add the repository secret, then record one green and one red Actions run in CHECKS.md.
 - [x] ~~The `orclaude` cost in the README ledger~~ Done for December 6; the Week 9 session's cost was never recorded.
 - [x] ~~Deploy to Railway~~ Done December 6: 401 without the token, and a quiz through it from both hosts (CHECKS.md, The deployed server).
